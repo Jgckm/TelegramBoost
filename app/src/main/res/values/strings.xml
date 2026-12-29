@@ -4,10 +4,10 @@
     <string name="xposed_description">Client-side download accelerator for Telegram with three adjustable tiers and a Miuix UI.</string>
 
     <string name="tab_home">Home</string>
-    <string name="tab_tiers">Tiers</string>
-    <string name="tab_updates">Updates</string>
-    <string name="tab_about">About</string>
-    <string name="page_tiers">Speed tiers</string>
+    <string name="tab_parameters">Parameters</string>
+    <string name="tab_more">More</string>
+    <string name="page_parameters">Parameters</string>
+    <string name="page_more">More</string>
 
     <string name="hero_badge">LSPOSED</string>
     <string name="hero_status_ready">Ready</string>
@@ -23,13 +23,13 @@
     <string name="home_info_tier">Current tier</string>
     <string name="home_info_not_found">Not installed</string>
 
+    <string name="section_speed_tier">Speed tiers</string>
+    <string name="tier_short">Tier %1$d</string>
+    <string name="tier_compact_requests">%1$d req</string>
     <string name="tier_title">Tier %1$d · %2$s</string>
     <string name="tier_balanced_name">Balanced</string>
-    <string name="tier_balanced_summary">Premium-equivalent · 8 connections · 16 MiB window</string>
     <string name="tier_fast_name">Fast</string>
-    <string name="tier_fast_summary">64 requests · 8 connections · 32 MiB window</string>
     <string name="tier_extreme_name">Extreme</string>
-    <string name="tier_extreme_summary">1 MB chunks · 8 connections · 64 MiB window</string>
 
     <string name="section_current_settings">Current settings</string>
     <string name="param_chunk_size">Chunk size</string>

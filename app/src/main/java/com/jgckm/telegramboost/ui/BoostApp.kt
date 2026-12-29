@@ -5,6 +5,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
@@ -22,6 +23,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -41,6 +43,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -67,7 +70,6 @@ import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TopAppBar
-import top.yukonga.miuix.kmp.preference.RadioButtonPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.theme.darkColorScheme
@@ -101,19 +103,14 @@ private enum class BoostPage(
         labelRes = R.string.tab_home,
         iconRes = R.drawable.ic_home,
     ),
-    TIERS(
-        titleRes = R.string.page_tiers,
-        labelRes = R.string.tab_tiers,
+    PARAMETERS(
+        titleRes = R.string.page_parameters,
+        labelRes = R.string.tab_parameters,
         iconRes = R.drawable.ic_tier,
     ),
-    UPDATES(
-        titleRes = R.string.section_updates,
-        labelRes = R.string.tab_updates,
-        iconRes = R.drawable.ic_update,
-    ),
-    ABOUT(
-        titleRes = R.string.section_about,
-        labelRes = R.string.tab_about,
+    MORE(
+        titleRes = R.string.page_more,
+        labelRes = R.string.tab_more,
         iconRes = R.drawable.ic_about,
     ),
 }
@@ -225,17 +222,17 @@ private fun BoostScreen() {
                 selected = selected,
                 versionName = ownVersionName,
                 versionCode = ownVersionCode,
-            )
-            BoostPage.TIERS -> TiersPage(
-                padding = padding,
                 tier = tier,
-                selected = selected,
                 onTierChange = { id ->
                     tier = id
                     BoostPrefs.setTier(context, id)
                 },
             )
-            BoostPage.UPDATES -> UpdatesPage(
+            BoostPage.PARAMETERS -> ParametersPage(
+                padding = padding,
+                selected = selected,
+            )
+            BoostPage.MORE -> MorePage(
                 padding = padding,
                 currentVersionName = ownVersionName,
                 currentVersionCode = ownVersionCode,
@@ -247,12 +244,6 @@ private fun BoostScreen() {
                 },
                 onCheck = { performCheck(true) },
                 onDownload = { url -> openUrl(context, url) },
-                onOpenUrl = { url -> openUrl(context, url) },
-            )
-            BoostPage.ABOUT -> AboutPage(
-                padding = padding,
-                versionName = ownVersionName,
-                versionCode = ownVersionCode,
                 onOpenUrl = { url -> openUrl(context, url) },
             )
         }
@@ -281,10 +272,14 @@ private fun HomePage(
     selected: BoostTier,
     versionName: String,
     versionCode: Long,
+    tier: Int,
+    onTierChange: (Int) -> Unit,
 ) {
     ScrollablePage(padding) {
         HeroCard(status)
         HomeStats(selected)
+        SmallTitle(stringResource(R.string.section_speed_tier))
+        TierSelector(tier = tier, onTierChange = onTierChange)
         HomeInfoCard(
             status = status,
             selected = selected,
@@ -295,30 +290,83 @@ private fun HomePage(
 }
 
 @Composable
-private fun TiersPage(
-    padding: PaddingValues,
+private fun TierSelector(
     tier: Int,
-    selected: BoostTier,
     onTierChange: (Int) -> Unit,
 ) {
-    ScrollablePage(padding) {
-        Card(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 12.dp),
-            insideMargin = PaddingValues(0.dp),
-        ) {
-            BoostTiers.all.forEach { spec ->
-                val tierName = stringResource(spec.titleRes)
-                RadioButtonPreference(
-                    title = stringResource(R.string.tier_title, spec.id + 1, tierName),
-                    summary = stringResource(spec.summaryRes),
-                    selected = tier == spec.id,
-                    onClick = { onTierChange(spec.id) },
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        BoostTiers.all.forEach { spec ->
+            val isSelected = tier == spec.id
+            val shape = RoundedCornerShape(18.dp)
+            val background = if (isSelected) {
+                MiuixTheme.colorScheme.primary.copy(alpha = 0.12f)
+            } else {
+                MiuixTheme.colorScheme.surface
+            }
+            val borderModifier = if (isSelected) {
+                Modifier.border(1.5.dp, MiuixTheme.colorScheme.primary, shape)
+            } else {
+                Modifier
+            }
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .then(borderModifier)
+                    .clip(shape)
+                    .background(background)
+                    .selectable(
+                        selected = isSelected,
+                        onClick = { onTierChange(spec.id) },
+                        role = Role.RadioButton,
+                    )
+                    .padding(horizontal = 10.dp, vertical = 12.dp),
+            ) {
+                Text(
+                    text = stringResource(R.string.tier_short, spec.id + 1),
+                    style = MiuixTheme.textStyles.footnote1,
+                    color = if (isSelected) {
+                        MiuixTheme.colorScheme.primary
+                    } else {
+                        MiuixTheme.colorScheme.onSurfaceVariantSummary
+                    },
+                )
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    text = stringResource(spec.titleRes),
+                    style = MiuixTheme.textStyles.title3,
+                    color = if (isSelected) {
+                        MiuixTheme.colorScheme.primary
+                    } else {
+                        MiuixTheme.colorScheme.onSurface
+                    },
+                )
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    text = stringResource(R.string.tier_compact_requests, spec.maxRequests),
+                    style = MiuixTheme.textStyles.footnote1,
+                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                )
+                Text(
+                    text = stringResource(R.string.value_window_mib, spec.windowMiB),
+                    style = MiuixTheme.textStyles.footnote1,
+                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                 )
             }
         }
+    }
+}
 
+@Composable
+private fun ParametersPage(
+    padding: PaddingValues,
+    selected: BoostTier,
+) {
+    ScrollablePage(padding) {
         SmallTitle(stringResource(R.string.section_current_settings))
         ParameterCard(selected)
 
@@ -332,7 +380,7 @@ private fun TiersPage(
 }
 
 @Composable
-private fun UpdatesPage(
+private fun MorePage(
     padding: PaddingValues,
     currentVersionName: String,
     currentVersionCode: Long,
@@ -344,6 +392,7 @@ private fun UpdatesPage(
     onOpenUrl: (String) -> Unit,
 ) {
     ScrollablePage(padding) {
+        SmallTitle(stringResource(R.string.section_updates))
         UpdateCard(
             currentVersionName = currentVersionName,
             currentVersionCode = currentVersionCode,
@@ -357,6 +406,18 @@ private fun UpdatesPage(
             versionName = currentVersionName,
             versionCode = currentVersionCode,
             onOpenUrl = onOpenUrl,
+        )
+        SmallTitle(stringResource(R.string.section_about))
+        AboutCard(
+            versionName = currentVersionName,
+            versionCode = currentVersionCode,
+            onOpenUrl = onOpenUrl,
+        )
+        Text(
+            text = stringResource(R.string.footnote_scope),
+            modifier = Modifier.padding(horizontal = 28.dp, vertical = 12.dp),
+            style = MiuixTheme.textStyles.footnote1,
+            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
         )
     }
 }
@@ -392,36 +453,78 @@ private fun UpdateDetailsCard(
     }
 }
 
-@Composable
-private fun AboutPage(
-    padding: PaddingValues,
-    versionName: String,
-    versionCode: Long,
-    onOpenUrl: (String) -> Unit,
-) {
-    ScrollablePage(padding) {
-        AboutCard(
-            versionName = versionName,
-            versionCode = versionCode,
-            onOpenUrl = onOpenUrl,
+private data class HeroPalette(
+    val background: Color,
+    val content: Color,
+    val secondary: Color,
+    val accent: Color,
+    val badge: Color,
+    val iconRes: Int,
+)
+
+private fun heroPalette(status: TelegramStatus, dark: Boolean): HeroPalette = when {
+    status.versionName == null -> if (dark) {
+        HeroPalette(
+            background = Color(0xFF3A1D20),
+            content = Color(0xFFFF8A8A),
+            secondary = Color(0xFFD9A0A0),
+            accent = Color(0xFFF0646A),
+            badge = Color(0xFFD64545),
+            iconRes = R.drawable.ic_error_circle,
         )
-        Text(
-            text = stringResource(R.string.footnote_scope),
-            modifier = Modifier.padding(horizontal = 28.dp, vertical = 12.dp),
-            style = MiuixTheme.textStyles.footnote1,
-            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+    } else {
+        HeroPalette(
+            background = Color(0xFFFFE4E4),
+            content = Color(0xFFB42318),
+            secondary = Color(0xFF8F5B5B),
+            accent = Color(0xFFE5484D),
+            badge = Color(0xFFD93C3C),
+            iconRes = R.drawable.ic_error_circle,
+        )
+    }
+    status.verified -> if (dark) {
+        HeroPalette(
+            background = Color(0xFF1E3A29),
+            content = Color(0xFFEAF7ED),
+            secondary = Color(0xFFB8D6C0),
+            accent = Color(0xFF36C65A),
+            badge = Color(0xFF36B95A),
+            iconRes = R.drawable.ic_check_circle,
+        )
+    } else {
+        HeroPalette(
+            background = Color(0xFFDFF6E4),
+            content = Color(0xFF101511),
+            secondary = Color(0xFF5D6B61),
+            accent = Color(0xFF36C65A),
+            badge = Color(0xFF36B95A),
+            iconRes = R.drawable.ic_check_circle,
+        )
+    }
+    else -> if (dark) {
+        HeroPalette(
+            background = Color(0xFF3A2D18),
+            content = Color(0xFFFFD08A),
+            secondary = Color(0xFFD3B88A),
+            accent = Color(0xFFF0A830),
+            badge = Color(0xFFD9820B),
+            iconRes = R.drawable.ic_warning_circle,
+        )
+    } else {
+        HeroPalette(
+            background = Color(0xFFFFF0D6),
+            content = Color(0xFF7A4B00),
+            secondary = Color(0xFF8B6B3F),
+            accent = Color(0xFFE59A1B),
+            badge = Color(0xFFD9820B),
+            iconRes = R.drawable.ic_warning_circle,
         )
     }
 }
 
 @Composable
 private fun HeroCard(status: TelegramStatus) {
-    val dark = isSystemInDarkTheme()
-    val heroBg = if (dark) Color(0xFF1E3A29) else Color(0xFFDFF6E4)
-    val heroText = if (dark) Color(0xFFEAF7ED) else Color(0xFF101511)
-    val heroSub = if (dark) Color(0xFFB8D6C0) else Color(0xFF5D6B61)
-    val checkColor = Color(0xFF36C65A)
-    val badgeColor = Color(0xFF36B95A)
+    val palette = heroPalette(status, isSystemInDarkTheme())
     val statusTitle: String
     val statusSubtitle: String
     when {
@@ -454,17 +557,17 @@ private fun HeroCard(status: TelegramStatus) {
             .fillMaxWidth()
             .padding(horizontal = 12.dp, vertical = 8.dp)
             .clip(RoundedCornerShape(26.dp))
-            .background(heroBg)
+            .background(palette.background)
             .height(188.dp),
     ) {
         Icon(
-            ImageVector.vectorResource(R.drawable.ic_check_circle),
+            ImageVector.vectorResource(palette.iconRes),
             null,
             modifier = Modifier
                 .align(Alignment.BottomEnd)
                 .offset(x = 28.dp, y = 28.dp)
                 .size(150.dp),
-            tint = if (status.verified) checkColor else checkColor.copy(alpha = 0.45f),
+            tint = palette.accent,
         )
         Text(
             text = stringResource(R.string.hero_badge),
@@ -473,7 +576,7 @@ private fun HeroCard(status: TelegramStatus) {
             modifier = Modifier
                 .align(Alignment.TopStart)
                 .padding(18.dp)
-                .background(badgeColor, RoundedCornerShape(8.dp))
+                .background(palette.badge, RoundedCornerShape(8.dp))
                 .padding(horizontal = 10.dp, vertical = 4.dp),
         )
         Column(
@@ -484,13 +587,13 @@ private fun HeroCard(status: TelegramStatus) {
             Text(
                 text = statusTitle,
                 style = MiuixTheme.textStyles.title1,
-                color = heroText,
+                color = palette.content,
             )
             Spacer(Modifier.height(4.dp))
             Text(
                 text = statusSubtitle,
                 style = MiuixTheme.textStyles.body2,
-                color = heroSub,
+                color = palette.secondary,
             )
         }
     }

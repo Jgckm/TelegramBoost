@@ -4,10 +4,10 @@
     <string name="xposed_description">解除 Telegram 客户端下载限速，三挡可调，Miuix 界面。</string>
 
     <string name="tab_home">首页</string>
-    <string name="tab_tiers">挡位</string>
-    <string name="tab_updates">更新</string>
-    <string name="tab_about">关于</string>
-    <string name="page_tiers">速度挡位</string>
+    <string name="tab_parameters">参数</string>
+    <string name="tab_more">更多</string>
+    <string name="page_parameters">参数</string>
+    <string name="page_more">更多</string>
 
     <string name="hero_badge">LSPOSED</string>
     <string name="hero_status_ready">就绪</string>
@@ -23,13 +23,13 @@
     <string name="home_info_tier">当前挡位</string>
     <string name="home_info_not_found">未安装</string>
 
+    <string name="section_speed_tier">速度挡位</string>
+    <string name="tier_short">第 %1$d 挡</string>
+    <string name="tier_compact_requests">%1$d 请求</string>
     <string name="tier_title">第 %1$d 挡 · %2$s</string>
     <string name="tier_balanced_name">均衡</string>
-    <string name="tier_balanced_summary">会员级 · 8 连接 · 16 MiB 并发窗口</string>
     <string name="tier_fast_name">高速</string>
-    <string name="tier_fast_summary">64 请求 · 8 连接 · 32 MiB 并发窗口</string>
     <string name="tier_extreme_name">极速</string>
-    <string name="tier_extreme_summary">1 MB 分片 · 8 连接 · 64 MiB 并发窗口</string>
 
     <string name="section_current_settings">当前参数</string>
     <string name="param_chunk_size">分片大小</string>
