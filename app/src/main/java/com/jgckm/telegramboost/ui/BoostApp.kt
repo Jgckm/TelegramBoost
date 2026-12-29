@@ -9,6 +9,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -27,11 +28,14 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -48,6 +52,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
+import top.yukonga.miuix.kmp.basic.NavigationBar
+import top.yukonga.miuix.kmp.basic.NavigationBarItem
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
@@ -61,6 +67,7 @@ import top.yukonga.miuix.kmp.theme.lightColorScheme
 
 private const val REPO_URL = "https://github.com/Jgckm/TelegramBoost"
 private const val ISSUES_URL = "$REPO_URL/issues"
+private const val RELEASES_URL = "$REPO_URL/releases/latest"
 
 private data class TelegramStatus(
     val versionName: String?,
@@ -74,6 +81,32 @@ private sealed interface UpdateUiState {
     data object UpToDate : UpdateUiState
     data class Available(val info: UpdateInfo) : UpdateUiState
     data class Failed(val message: String) : UpdateUiState
+}
+
+private enum class BoostPage(
+    val titleRes: Int,
+    val subtitleRes: Int,
+    val labelRes: Int,
+    val iconRes: Int,
+) {
+    HOME(
+        titleRes = R.string.app_name,
+        subtitleRes = R.string.ui_subtitle,
+        labelRes = R.string.tab_home,
+        iconRes = R.drawable.ic_home,
+    ),
+    UPDATES(
+        titleRes = R.string.section_updates,
+        subtitleRes = R.string.ui_updates_subtitle,
+        labelRes = R.string.tab_updates,
+        iconRes = R.drawable.ic_update,
+    ),
+    ABOUT(
+        titleRes = R.string.section_about,
+        subtitleRes = R.string.ui_about_subtitle,
+        labelRes = R.string.tab_about,
+        iconRes = R.drawable.ic_about,
+    ),
 }
 
 @Composable
@@ -100,6 +133,8 @@ private fun BoostScreen() {
         )
     }
     val selected = BoostTiers.byId(tier)
+    var pageIndex by rememberSaveable { mutableIntStateOf(0) }
+    val page = BoostPage.entries[pageIndex]
 
     val performCheck: (Boolean) -> Unit = { manual ->
         val previousState = updateState
@@ -153,46 +188,36 @@ private fun BoostScreen() {
         containerColor = MiuixTheme.colorScheme.background,
         topBar = {
             TopAppBar(
-                title = stringResource(R.string.app_name),
-                subtitle = stringResource(R.string.ui_subtitle),
+                title = stringResource(page.titleRes),
+                subtitle = stringResource(page.subtitleRes),
             )
         },
-    ) { padding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .verticalScroll(rememberScrollState())
-                .padding(bottom = 28.dp),
-        ) {
-            StatusCard(status)
-
-            SmallTitle(stringResource(R.string.section_speed_tier))
-            Card(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 12.dp),
-                insideMargin = PaddingValues(0.dp),
-            ) {
-                BoostTiers.all.forEach { spec ->
-                    val tierName = stringResource(spec.titleRes)
-                    RadioButtonPreference(
-                        title = stringResource(R.string.tier_title, spec.id + 1, tierName),
-                        summary = stringResource(spec.summaryRes),
-                        selected = tier == spec.id,
-                        onClick = {
-                            tier = spec.id
-                            BoostPrefs.setTier(context, spec.id)
-                        },
+        bottomBar = {
+            NavigationBar {
+                BoostPage.entries.forEachIndexed { index, item ->
+                    NavigationBarItem(
+                        selected = pageIndex == index,
+                        onClick = { pageIndex = index },
+                        icon = ImageVector.vectorResource(item.iconRes),
+                        label = stringResource(item.labelRes),
                     )
                 }
             }
-
-            SmallTitle(stringResource(R.string.section_current_settings))
-            ParameterCard(selected)
-
-            SmallTitle(stringResource(R.string.section_updates))
-            UpdateCard(
+        },
+    ) { padding ->
+        when (page) {
+            BoostPage.HOME -> HomePage(
+                padding = padding,
+                status = status,
+                tier = tier,
+                selected = selected,
+                onTierChange = { id ->
+                    tier = id
+                    BoostPrefs.setTier(context, id)
+                },
+            )
+            BoostPage.UPDATES -> UpdatesPage(
+                padding = padding,
                 currentVersionName = ownVersionName,
                 currentVersionCode = ownVersionCode,
                 state = updateState,
@@ -203,28 +228,154 @@ private fun BoostScreen() {
                 },
                 onCheck = { performCheck(true) },
                 onDownload = { url -> openUrl(context, url) },
+                onOpenUrl = { url -> openUrl(context, url) },
             )
-
-            SmallTitle(stringResource(R.string.section_about))
-            AboutCard(
+            BoostPage.ABOUT -> AboutPage(
+                padding = padding,
                 versionName = ownVersionName,
                 versionCode = ownVersionCode,
                 onOpenUrl = { url -> openUrl(context, url) },
             )
-
-            Text(
-                text = stringResource(R.string.footnote_changes),
-                modifier = Modifier.padding(horizontal = 28.dp, vertical = 12.dp),
-                style = MiuixTheme.textStyles.footnote1,
-                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-            )
-            Text(
-                text = stringResource(R.string.footnote_scope),
-                modifier = Modifier.padding(horizontal = 28.dp),
-                style = MiuixTheme.textStyles.footnote1,
-                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-            )
         }
+    }
+}
+
+@Composable
+private fun ScrollablePage(
+    padding: PaddingValues,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(padding)
+            .verticalScroll(rememberScrollState())
+            .padding(top = 8.dp, bottom = 28.dp),
+        content = content,
+    )
+}
+
+@Composable
+private fun HomePage(
+    padding: PaddingValues,
+    status: TelegramStatus,
+    tier: Int,
+    selected: BoostTier,
+    onTierChange: (Int) -> Unit,
+) {
+    ScrollablePage(padding) {
+        StatusCard(status)
+
+        SmallTitle(stringResource(R.string.section_speed_tier))
+        Card(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp),
+            insideMargin = PaddingValues(0.dp),
+        ) {
+            BoostTiers.all.forEach { spec ->
+                val tierName = stringResource(spec.titleRes)
+                RadioButtonPreference(
+                    title = stringResource(R.string.tier_title, spec.id + 1, tierName),
+                    summary = stringResource(spec.summaryRes),
+                    selected = tier == spec.id,
+                    onClick = { onTierChange(spec.id) },
+                )
+            }
+        }
+
+        SmallTitle(stringResource(R.string.section_current_settings))
+        ParameterCard(selected)
+
+        Text(
+            text = stringResource(R.string.footnote_changes),
+            modifier = Modifier.padding(horizontal = 28.dp, vertical = 12.dp),
+            style = MiuixTheme.textStyles.footnote1,
+            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+        )
+    }
+}
+
+@Composable
+private fun UpdatesPage(
+    padding: PaddingValues,
+    currentVersionName: String,
+    currentVersionCode: Long,
+    state: UpdateUiState,
+    autoCheck: Boolean,
+    onAutoCheckChange: (Boolean) -> Unit,
+    onCheck: () -> Unit,
+    onDownload: (String) -> Unit,
+    onOpenUrl: (String) -> Unit,
+) {
+    ScrollablePage(padding) {
+        UpdateCard(
+            currentVersionName = currentVersionName,
+            currentVersionCode = currentVersionCode,
+            state = state,
+            autoCheck = autoCheck,
+            onAutoCheckChange = onAutoCheckChange,
+            onCheck = onCheck,
+            onDownload = onDownload,
+        )
+        UpdateDetailsCard(
+            versionName = currentVersionName,
+            versionCode = currentVersionCode,
+            onOpenUrl = onOpenUrl,
+        )
+    }
+}
+
+@Composable
+private fun UpdateDetailsCard(
+    versionName: String,
+    versionCode: Long,
+    onOpenUrl: (String) -> Unit,
+) {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        insideMargin = PaddingValues(0.dp),
+    ) {
+        InfoRow(
+            label = stringResource(R.string.update_info_version),
+            value = stringResource(R.string.about_version_value, versionName, versionCode),
+        )
+        HorizontalDivider(modifier = Modifier.padding(horizontal = 20.dp))
+        InfoRow(
+            label = stringResource(R.string.update_info_source),
+            value = stringResource(R.string.update_info_source_value),
+            valueIsLink = true,
+            onClick = { onOpenUrl(RELEASES_URL) },
+        )
+        HorizontalDivider(modifier = Modifier.padding(horizontal = 20.dp))
+        InfoRow(
+            label = stringResource(R.string.update_info_interval),
+            value = stringResource(R.string.update_info_interval_value),
+        )
+    }
+}
+
+@Composable
+private fun AboutPage(
+    padding: PaddingValues,
+    versionName: String,
+    versionCode: Long,
+    onOpenUrl: (String) -> Unit,
+) {
+    ScrollablePage(padding) {
+        AboutCard(
+            versionName = versionName,
+            versionCode = versionCode,
+            onOpenUrl = onOpenUrl,
+        )
+        Text(
+            text = stringResource(R.string.footnote_scope),
+            modifier = Modifier.padding(horizontal = 28.dp, vertical = 12.dp),
+            style = MiuixTheme.textStyles.footnote1,
+            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+        )
     }
 }
 
