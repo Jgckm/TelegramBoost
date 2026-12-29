@@ -35,10 +35,9 @@
 
 - **Three speed tiers** — Balanced, Fast, and Extreme, selectable at runtime with a live parameter preview.
 - **Client-side limit removal** — raises the free download path from 2 connections / 2 MiB to 8 connections with 16–64 MiB windows.
-- **Miuix settings UI** — HyperOS-style interface built with Compose Multiplatform, following SukiSU-Ultra's Miuix home layout: status card, stat tiles, inline three-tier selector, info card, and Home/More bottom-navigation tabs; updates and About share the More page.
+- **Miuix settings UI** — HyperOS-style interface built with Compose Multiplatform, following SukiSU-Ultra's Miuix home layout: stat tiles, inline three-tier selector, info card, and Home/More bottom-navigation tabs; updates and About share the More page.
 - **Localized UI** — English (default) and Simplified Chinese via Android string resources and `android:localeConfig`; follows the system or per-app language.
 - **In-app update check** — checks the release `update.json` over HTTPS, compares `versionCode`, and offers the new APK download; the auto-check toggle runs on launch/resume at most once every 6 hours, and a discovered update stays visible across restarts.
-- **LSPosed scope status** — probes the running Telegram process for a module heartbeat; the home card shows `Not confirmed` until a heartbeat is seen, then remembers the authorization so a frozen or stopped Telegram does not turn into a false error.
 - **LSPosed `XSharedPreferences` transport** — no exported `ContentProvider`, no world-readable files, and no Android 11+ package-visibility dependency.
 - **Runtime layout guard** — validates the obfuscated `FileLoadOperation` fields/methods and supports both Play (`j74`) and website (`l74`) 13.4.6 builds. There is no hard `versionName`/`versionCode` lock; if no known layout matches, hooks stay inactive.
 - **Reversible** — does not write to Telegram's data directory; disable the scope or uninstall the module to roll back.

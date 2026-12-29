@@ -11,7 +11,6 @@ object BoostPrefs {
     const val KEY_LAST_UPDATE_CHECK = "last_update_check_ms"
     const val KEY_LAST_UPDATE_CHECK_VERSION = "last_update_check_version_code"
     const val KEY_LAST_AVAILABLE_UPDATE = "last_available_update"
-    const val KEY_HOOK_LAST_SEEN = "hook_last_seen_ms"
     const val AUTO_CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000L
 
     fun getTier(context: Context): Int =
@@ -72,15 +71,6 @@ object BoostPrefs {
         }
         editor.apply()
     }
-
-    fun markHookLoaded(context: Context, now: Long = System.currentTimeMillis()) {
-        uiPrefs(context).edit()
-            .putLong(KEY_HOOK_LAST_SEEN, now)
-            .apply()
-    }
-
-    fun getHookLastSeen(context: Context): Long =
-        uiPrefs(context).getLong(KEY_HOOK_LAST_SEEN, 0L)
 
     private fun uiPrefs(context: Context) =
         context.getSharedPreferences(UI_PREFS_NAME, Context.MODE_PRIVATE)

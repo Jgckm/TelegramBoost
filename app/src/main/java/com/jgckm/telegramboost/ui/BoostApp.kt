@@ -9,7 +9,6 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
@@ -19,9 +18,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
@@ -55,20 +52,16 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import com.jgckm.telegramboost.BoostPrefs
 import com.jgckm.telegramboost.BoostTier
 import com.jgckm.telegramboost.BoostTiers
-import com.jgckm.telegramboost.HookBridge
 import com.jgckm.telegramboost.R
 import com.jgckm.telegramboost.TelegramSupport
 import com.jgckm.telegramboost.UpdateChecker
 import com.jgckm.telegramboost.UpdateInfo
 import com.jgckm.telegramboost.UpdateResult
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
-import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.NavigationBar
 import top.yukonga.miuix.kmp.basic.NavigationBarItem
 import top.yukonga.miuix.kmp.basic.Scaffold
@@ -130,12 +123,6 @@ private fun BoostScreen() {
     var tier by remember { mutableIntStateOf(BoostPrefs.getTier(context)) }
     var status by remember { mutableStateOf(telegramStatus(context)) }
     var autoCheck by remember { mutableStateOf(BoostPrefs.isAutoCheckUpdateEnabled(context)) }
-    var hookActive by remember {
-        mutableStateOf<Boolean?>(
-            if (BoostPrefs.getHookLastSeen(context) > 0L) true else null,
-        )
-    }
-    var hookCheckJob by remember { mutableStateOf<Job?>(null) }
     val (ownVersionName, ownVersionCode) = remember { UpdateChecker.currentVersion(context) }
     var updateState by remember {
         mutableStateOf<UpdateUiState>(
@@ -187,38 +174,12 @@ private fun BoostScreen() {
             performCheck(false)
         }
     }
-    val checkHookScope: () -> Unit = {
-        hookCheckJob?.cancel()
-        hookCheckJob = null
-        if (status.versionName == null) {
-            hookActive = null
-        } else {
-            val previouslyConfirmed = BoostPrefs.getHookLastSeen(context) > 0L
-            hookActive = if (previouslyConfirmed) true else null
-            val startedAt = System.currentTimeMillis()
-            TelegramSupport.PACKAGES.forEach { packageName ->
-                context.sendBroadcast(
-                    Intent(HookBridge.ACTION_HOOK_PING).setPackage(packageName),
-                )
-            }
-            hookCheckJob = scope.launch {
-                delay(1_500)
-                val confirmedNow = BoostPrefs.getHookLastSeen(context) >= startedAt
-                hookActive = confirmedNow || previouslyConfirmed
-            }
-        }
-    }
-
     LaunchedEffect(autoCheck) {
         if (autoCheck) autoCheckIfDue()
-    }
-    LaunchedEffect(status.versionName) {
-        checkHookScope()
     }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         status = telegramStatus(context)
         if (autoCheck) autoCheckIfDue()
-        checkHookScope()
     }
 
     val pageBackground = if (isSystemInDarkTheme()) {
@@ -250,7 +211,6 @@ private fun BoostScreen() {
             BoostPage.HOME -> HomePage(
                 padding = padding,
                 status = status,
-                hookActive = hookActive,
                 selected = selected,
                 versionName = ownVersionName,
                 versionCode = ownVersionCode,
@@ -297,7 +257,6 @@ private fun ScrollablePage(
 private fun HomePage(
     padding: PaddingValues,
     status: TelegramStatus,
-    hookActive: Boolean?,
     selected: BoostTier,
     versionName: String,
     versionCode: Long,
@@ -305,7 +264,6 @@ private fun HomePage(
     onTierChange: (Int) -> Unit,
 ) {
     ScrollablePage(padding) {
-        HeroCard(status, hookActive)
         HomeStats(selected)
         SmallTitle(stringResource(R.string.section_speed_tier))
         TierSelector(tier = tier, onTierChange = onTierChange)
@@ -461,197 +419,6 @@ private fun UpdateDetailsCard(
             label = stringResource(R.string.update_info_interval),
             value = stringResource(R.string.update_info_interval_value),
         )
-    }
-}
-
-private data class HeroPalette(
-    val background: Color,
-    val content: Color,
-    val secondary: Color,
-    val accent: Color,
-    val badge: Color,
-    val iconRes: Int,
-)
-
-private enum class HeroState {
-    NOT_FOUND,
-    CHECKING,
-    UNCONFIRMED,
-    AUTHORIZED,
-}
-
-private fun heroState(status: TelegramStatus, hookActive: Boolean?): HeroState = when {
-    status.versionName == null -> HeroState.NOT_FOUND
-    hookActive == true -> HeroState.AUTHORIZED
-    hookActive == null -> HeroState.CHECKING
-    else -> HeroState.UNCONFIRMED
-}
-
-private fun heroPalette(state: HeroState, dark: Boolean): HeroPalette = when (state) {
-    HeroState.NOT_FOUND -> if (dark) {
-        HeroPalette(
-            background = Color(0xFF3A1D20),
-            content = Color(0xFFFF8A8A),
-            secondary = Color(0xFFD9A0A0),
-            accent = Color(0xFFF0646A),
-            badge = Color(0xFFD64545),
-            iconRes = R.drawable.ic_error_circle,
-        )
-    } else {
-        HeroPalette(
-            background = Color(0xFFFFE4E4),
-            content = Color(0xFFB42318),
-            secondary = Color(0xFF8F5B5B),
-            accent = Color(0xFFE5484D),
-            badge = Color(0xFFD93C3C),
-            iconRes = R.drawable.ic_error_circle,
-        )
-    }
-    HeroState.AUTHORIZED -> if (dark) {
-        HeroPalette(
-            background = Color(0xFF1A3825),
-            content = Color(0xFFEAF7ED),
-            secondary = Color(0xFFB8D6C0),
-            accent = Color(0xFF36D167),
-            badge = Color(0xFF36B95A),
-            iconRes = R.drawable.ic_check_circle,
-        )
-    } else {
-        HeroPalette(
-            background = Color(0xFFDFFAE4),
-            content = Color(0xFF101511),
-            secondary = Color(0xFF5D6B61),
-            accent = Color(0xFF36D167),
-            badge = Color(0xFF36B95A),
-            iconRes = R.drawable.ic_check_circle,
-        )
-    }
-    HeroState.CHECKING -> if (dark) {
-        HeroPalette(
-            background = Color(0xFF26303B),
-            content = Color(0xFFE2E8F0),
-            secondary = Color(0xFF94A3B8),
-            accent = Color(0xFF94A3B8),
-            badge = Color(0xFF64748B),
-            iconRes = R.drawable.ic_update,
-        )
-    } else {
-        HeroPalette(
-            background = Color(0xFFEEF2F6),
-            content = Color(0xFF334155),
-            secondary = Color(0xFF64748B),
-            accent = Color(0xFF6B7A90),
-            badge = Color(0xFF64748B),
-            iconRes = R.drawable.ic_update,
-        )
-    }
-    HeroState.UNCONFIRMED,
-    -> if (dark) {
-        HeroPalette(
-            background = Color(0xFF3A2D18),
-            content = Color(0xFFFFD08A),
-            secondary = Color(0xFFD3B88A),
-            accent = Color(0xFFF0A830),
-            badge = Color(0xFFD9820B),
-            iconRes = R.drawable.ic_warning_circle,
-        )
-    } else {
-        HeroPalette(
-            background = Color(0xFFFFF0D6),
-            content = Color(0xFF7A4B00),
-            secondary = Color(0xFF8B6B3F),
-            accent = Color(0xFFE59A1B),
-            badge = Color(0xFFD9820B),
-            iconRes = R.drawable.ic_warning_circle,
-        )
-    }
-}
-
-@Composable
-private fun HeroCard(status: TelegramStatus, hookActive: Boolean?) {
-    val state = heroState(status, hookActive)
-    val palette = heroPalette(state, isSystemInDarkTheme())
-    val statusTitle: String
-    val statusSubtitle: String
-    when (state) {
-        HeroState.NOT_FOUND -> {
-            statusTitle = stringResource(R.string.hero_status_not_found)
-            statusSubtitle = stringResource(
-                R.string.hero_subtitle_install,
-                TelegramSupport.VERSION_NAME,
-            )
-        }
-        HeroState.CHECKING -> {
-            statusTitle = stringResource(R.string.hero_status_checking)
-            statusSubtitle = stringResource(R.string.hero_subtitle_checking)
-        }
-        HeroState.UNCONFIRMED -> {
-            statusTitle = stringResource(R.string.hero_status_unconfirmed)
-            statusSubtitle = stringResource(R.string.hero_subtitle_unconfirmed)
-        }
-        HeroState.AUTHORIZED -> {
-            statusTitle = stringResource(R.string.hero_status_authorized)
-            statusSubtitle = stringResource(
-                R.string.hero_subtitle_telegram,
-                status.versionName.orEmpty(),
-                status.versionCode ?: 0L,
-            )
-        }
-    }
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 8.dp)
-            .clip(RoundedCornerShape(26.dp))
-            .background(palette.background)
-            .heightIn(min = 188.dp),
-    ) {
-        Icon(
-            ImageVector.vectorResource(palette.iconRes),
-            null,
-            modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .offset(x = 27.dp, y = 31.dp)
-                .size(150.dp),
-            tint = palette.accent,
-        )
-        Text(
-            text = stringResource(R.string.hero_badge),
-            style = MiuixTheme.textStyles.footnote1.copy(fontWeight = FontWeight.SemiBold),
-            color = Color.White,
-            modifier = Modifier
-                .align(Alignment.TopStart)
-                .padding(22.dp)
-                .background(palette.badge, RoundedCornerShape(8.dp))
-                .padding(horizontal = 10.dp, vertical = 4.dp),
-        )
-        Column(
-            modifier = Modifier
-                .align(Alignment.BottomStart)
-                .padding(22.dp),
-        ) {
-            Text(
-                text = statusTitle,
-                style = MiuixTheme.textStyles.title1.copy(
-                    fontSize = 36.sp,
-                    fontWeight = FontWeight.Bold,
-                ),
-                color = palette.content,
-            )
-            Spacer(Modifier.height(4.dp))
-            Text(
-                text = statusSubtitle,
-                style = MiuixTheme.textStyles.body2.copy(
-                    fontSize = 14.sp,
-                    fontFamily = if (state == HeroState.AUTHORIZED) {
-                        FontFamily.Monospace
-                    } else {
-                        FontFamily.Default
-                    },
-                ),
-                color = palette.secondary,
-            )
-        }
     }
 }
 
