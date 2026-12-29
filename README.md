@@ -8,6 +8,7 @@
   <img alt="Telegram 13.4.6 (74211)" src="https://img.shields.io/badge/Telegram-13.4.6%20(74211)-26A5E4?style=flat-square&amp;logo=telegram&amp;logoColor=white">
   <img alt="Android 12L+" src="https://img.shields.io/badge/Android-12L%2B-3DDC84?style=flat-square&amp;logo=android&amp;logoColor=white">
   <img alt="LSPosed module" src="https://img.shields.io/badge/LSPosed-module-FF6B6B?style=flat-square">
+  <img alt="Status: real-device verified" src="https://img.shields.io/badge/Status-real--device%20verified-success?style=flat-square">
 </p>
 
 <p align="center">
@@ -152,7 +153,7 @@ export ANDROID_HOME=/path/to/android-sdk
 | Target layout | ✅ `python3 tools/verify_targets.py` → `PASS` |
 | APK metadata | ✅ Xposed metadata, `xposed_init`, v2 signature |
 | Emulator (Android 16) | ✅ English / zh-CN UI, tier switch, prefs write, resume refresh |
-| Physical-device LSPosed | ⚠️ Not yet verified |
+| Physical-device LSPosed | ✅ Verified working on a real device |
 
 ```bash
 python3 tools/verify_targets.py [path/to/Telegram.apk] [--module module.apk]
@@ -166,7 +167,8 @@ Without arguments the script uses `./Telegram - v13.4.6.apk` and `app/build/outp
 - REA confirms `j74.q()`/`j74.r()` are `()V`; `ConnectionsManager.init` is `(III` + 9 `String` + `IJZZ)V`; DEX field types are `f:Z, g:B, k0:I, j0:I, j:Z, r0:Z, e:Z, y:Z, n:I, o:B, p:B, q:I, J:I`.
 - Emulator: APK installs, `MainActivity` launches, and the English Miuix UI renders. `adb shell cmd locale set-app-locales dev.jgckm.telegramboost --user 0 --locales zh-CN` switches every string to Simplified Chinese. Selecting Tier 3 writes `<int name="tier" value="2" />` to `shared_prefs/boost_settings.xml`. Installing/removing a fake Telegram package and returning to the app refreshes the status card on resume.
 - The provided Telegram APK is a base split without ABI/density splits; installing it fails with `INSTALL_FAILED_MISSING_SPLIT`, so LSPosed in-process runtime verification could not be performed in the emulator.
-- Not yet verified: physical-device LSPosed runtime logs and real download-speed comparison; server-side/account throttling; end-to-end `XSharedPreferences` reads in a live LSPosed environment (the path was checked against LSPosed source).
+- Real-device verification: confirmed working on a physical device with Telegram 13.4.6 (74211) and LSPosed (maintainer report). Quantitative speed benchmarks and saved logcat were not recorded.
+- Still outside direct verification: server-side/account throttling and real network effects.
 - Codex review transcripts: [round 1](docs/codex-review-round1.txt), [round 2](docs/codex-review-round2.txt), [round 3](docs/codex-review-round3.txt). Across three rounds, 8 findings were fixed and 1 finding (chunk-size branch inversion) was verified as a false positive via DEX disassembly.
 
 </details>

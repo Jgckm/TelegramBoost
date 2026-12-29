@@ -8,6 +8,7 @@
   <img alt="Telegram 13.4.6 (74211)" src="https://img.shields.io/badge/Telegram-13.4.6%20(74211)-26A5E4?style=flat-square&amp;logo=telegram&amp;logoColor=white">
   <img alt="Android 12L+" src="https://img.shields.io/badge/Android-12L%2B-3DDC84?style=flat-square&amp;logo=android&amp;logoColor=white">
   <img alt="LSPosed module" src="https://img.shields.io/badge/LSPosed-module-FF6B6B?style=flat-square">
+  <img alt="Status: real-device verified" src="https://img.shields.io/badge/Status-real--device%20verified-success?style=flat-square">
 </p>
 
 <p align="center">
@@ -152,7 +153,7 @@ export ANDROID_HOME=/path/to/android-sdk
 | 目标布局 | ✅ `python3 tools/verify_targets.py` → `PASS` |
 | APK 元数据 | ✅ Xposed 元数据、`xposed_init`、v2 签名 |
 | 模拟器（Android 16） | ✅ 英文 / 中文界面、挡位切换、SharedPreferences 写入、返回前台刷新 |
-| 真机 LSPosed | ⚠️ 尚未验证 |
+| 真机 LSPosed | ✅ 已真机验证可正常使用 |
 
 ```bash
 python3 tools/verify_targets.py [path/to/Telegram.apk] [--module module.apk]
@@ -166,7 +167,8 @@ python3 tools/verify_targets.py [path/to/Telegram.apk] [--module module.apk]
 - REA 确认 `j74.q()`/`j74.r()` 为 `()V`；`ConnectionsManager.init` 为 `(III` + 9 个 `String` + `IJZZ)V`；DEX 字段类型为 `f:Z, g:B, k0:I, j0:I, j:Z, r0:Z, e:Z, y:Z, n:I, o:B, p:B, q:I, J:I`。
 - 模拟器：APK 安装成功、`MainActivity` 启动、英文 Miuix 界面正常渲染；执行 `adb shell cmd locale set-app-locales dev.jgckm.telegramboost --user 0 --locales zh-CN` 后全部文案切换为简体中文；选择 Tier 3 写入 `shared_prefs/boost_settings.xml` 的 `<int name="tier" value="2" />`；安装/卸载临时假 Telegram 包并返回前台时状态卡在 `ON_RESUME` 正确刷新。
 - 提供的 Telegram APK 是缺少 ABI/density split 的 base split，安装报 `INSTALL_FAILED_MISSING_SPLIT`，因此未能在模拟器上完成 LSPosed 进程内运行验证。
-- 尚未验证：真机 LSPosed 运行日志与实际下载速度对比；服务端 / 账号限速；真机 LSPosed 环境中的 `XSharedPreferences` 端到端读取（已按 LSPosed 源码的 `newModule` 分支核对路径）。
+- 真机验证：已在安装 Telegram 13.4.6（74211）与 LSPosed 的真实设备上确认可正常使用（维护者反馈）；未记录量化测速数据与完整 logcat。
+- 仍未直接验证：服务端 / 账号限速与真实网络环境的影响。
 - Codex 审查记录：[round 1](docs/codex-review-round1.txt)、[round 2](docs/codex-review-round2.txt)、[round 3](docs/codex-review-round3.txt)。三轮共 8 条有效意见已修复，1 条关于分片判断反转的意见经 DEX 反汇编确认属于误报。
 
 </details>
