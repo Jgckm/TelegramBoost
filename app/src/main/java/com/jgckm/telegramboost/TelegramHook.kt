@@ -1,5 +1,13 @@
 package com.jgckm.telegramboost
 
+import android.annotation.SuppressLint
+import android.app.Application
+import android.content.BroadcastReceiver
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.os.Build
 import de.robv.android.xposed.XC_MethodHook
 import de.robv.android.xposed.XposedBridge
 import de.robv.android.xposed.XposedHelpers
@@ -18,8 +26,10 @@ internal object TelegramHook {
     private const val BIG_CHUNK_THRESHOLD = 512 * 1024
 
     @Volatile private var nativePremiumLogged = false
+    @Volatile private var heartbeatInstalled = false
 
     fun install(classLoader: ClassLoader, packageName: String) {
+        installHookHeartbeat(classLoader)
         val hookedClass = hookFileLoadOperation(classLoader)
         if (hookedClass == null) {
             XposedBridge.log(
@@ -33,6 +43,62 @@ internal object TelegramHook {
             "$TAG installed for $packageName: fileLoadOperation=$hookedClass " +
                 "nativeScheduler=$nativeScheduler",
         )
+    }
+
+    private fun installHookHeartbeat(classLoader: ClassLoader) {
+        if (heartbeatInstalled) return
+        heartbeatInstalled = true
+        try {
+            XposedHelpers.findAndHookMethod(
+                "android.app.Application",
+                classLoader,
+                "onCreate",
+                object : XC_MethodHook() {
+                    override fun afterHookedMethod(param: MethodHookParam) {
+                        val app = param.thisObject as? Application ?: return
+                        registerHookPingReceiver(app)
+                        sendHookLoaded(app)
+                    }
+                },
+            )
+        } catch (t: Throwable) {
+            XposedBridge.log("$TAG failed to install hook heartbeat")
+            XposedBridge.log(t)
+        }
+    }
+
+    @SuppressLint("UnspecifiedRegisterReceiverFlag")
+    private fun registerHookPingReceiver(app: Application) {
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(context: Context?, intent: Intent?) {
+                if (intent?.action == HookBridge.ACTION_HOOK_PING) {
+                    sendHookLoaded(app)
+                }
+            }
+        }
+        try {
+            val filter = IntentFilter(HookBridge.ACTION_HOOK_PING)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                app.registerReceiver(receiver, filter, Context.RECEIVER_EXPORTED)
+            } else {
+                app.registerReceiver(receiver, filter)
+            }
+        } catch (t: Throwable) {
+            XposedBridge.log("$TAG failed to register hook ping receiver")
+            XposedBridge.log(t)
+        }
+    }
+
+    private fun sendHookLoaded(app: Application) {
+        try {
+            val intent = Intent(HookBridge.ACTION_HOOK_LOADED).setComponent(
+                ComponentName(BoostPrefs.MODULE_PACKAGE, HookBridge.RECEIVER_CLASS),
+            )
+            app.sendBroadcast(intent)
+        } catch (t: Throwable) {
+            XposedBridge.log("$TAG failed to report hook heartbeat")
+            XposedBridge.log(t)
+        }
     }
 
     /**

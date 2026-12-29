@@ -52,12 +52,15 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import com.jgckm.telegramboost.BoostPrefs
 import com.jgckm.telegramboost.BoostTier
 import com.jgckm.telegramboost.BoostTiers
+import com.jgckm.telegramboost.HookBridge
 import com.jgckm.telegramboost.R
 import com.jgckm.telegramboost.TelegramSupport
 import com.jgckm.telegramboost.UpdateChecker
 import com.jgckm.telegramboost.UpdateInfo
 import com.jgckm.telegramboost.UpdateResult
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import top.yukonga.miuix.kmp.basic.Card
@@ -130,6 +133,8 @@ private fun BoostScreen() {
     var tier by remember { mutableIntStateOf(BoostPrefs.getTier(context)) }
     var status by remember { mutableStateOf(telegramStatus(context)) }
     var autoCheck by remember { mutableStateOf(BoostPrefs.isAutoCheckUpdateEnabled(context)) }
+    var hookActive by remember { mutableStateOf<Boolean?>(null) }
+    var hookCheckJob by remember { mutableStateOf<Job?>(null) }
     val (ownVersionName, ownVersionCode) = remember { UpdateChecker.currentVersion(context) }
     var updateState by remember {
         mutableStateOf<UpdateUiState>(
@@ -181,13 +186,36 @@ private fun BoostScreen() {
             performCheck(false)
         }
     }
+    val checkHookScope: () -> Unit = {
+        hookCheckJob?.cancel()
+        hookCheckJob = null
+        if (status.versionName == null || !status.verified) {
+            hookActive = null
+        } else {
+            hookActive = null
+            val startedAt = System.currentTimeMillis()
+            TelegramSupport.PACKAGES.forEach { packageName ->
+                context.sendBroadcast(
+                    Intent(HookBridge.ACTION_HOOK_PING).setPackage(packageName),
+                )
+            }
+            hookCheckJob = scope.launch {
+                delay(1_200)
+                hookActive = BoostPrefs.getHookLastSeen(context) >= startedAt
+            }
+        }
+    }
 
     LaunchedEffect(autoCheck) {
         if (autoCheck) autoCheckIfDue()
     }
+    LaunchedEffect(status.versionName) {
+        checkHookScope()
+    }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         status = telegramStatus(context)
         if (autoCheck) autoCheckIfDue()
+        checkHookScope()
     }
 
     val pageBackground = if (isSystemInDarkTheme()) {
@@ -219,6 +247,7 @@ private fun BoostScreen() {
             BoostPage.HOME -> HomePage(
                 padding = padding,
                 status = status,
+                hookActive = hookActive,
                 selected = selected,
                 versionName = ownVersionName,
                 versionCode = ownVersionCode,
@@ -269,6 +298,7 @@ private fun ScrollablePage(
 private fun HomePage(
     padding: PaddingValues,
     status: TelegramStatus,
+    hookActive: Boolean?,
     selected: BoostTier,
     versionName: String,
     versionCode: Long,
@@ -276,7 +306,7 @@ private fun HomePage(
     onTierChange: (Int) -> Unit,
 ) {
     ScrollablePage(padding) {
-        HeroCard(status)
+        HeroCard(status, hookActive)
         HomeStats(selected)
         SmallTitle(stringResource(R.string.section_speed_tier))
         TierSelector(tier = tier, onTierChange = onTierChange)
@@ -462,8 +492,24 @@ private data class HeroPalette(
     val iconRes: Int,
 )
 
-private fun heroPalette(status: TelegramStatus, dark: Boolean): HeroPalette = when {
-    status.versionName == null -> if (dark) {
+private enum class HeroState {
+    NOT_FOUND,
+    UNTESTED,
+    CHECKING,
+    NOT_AUTHORIZED,
+    READY,
+}
+
+private fun heroState(status: TelegramStatus, hookActive: Boolean?): HeroState = when {
+    status.versionName == null -> HeroState.NOT_FOUND
+    !status.verified -> HeroState.UNTESTED
+    hookActive == true -> HeroState.READY
+    hookActive == null -> HeroState.CHECKING
+    else -> HeroState.NOT_AUTHORIZED
+}
+
+private fun heroPalette(state: HeroState, dark: Boolean): HeroPalette = when (state) {
+    HeroState.NOT_FOUND -> if (dark) {
         HeroPalette(
             background = Color(0xFF3A1D20),
             content = Color(0xFFFF8A8A),
@@ -482,7 +528,7 @@ private fun heroPalette(status: TelegramStatus, dark: Boolean): HeroPalette = wh
             iconRes = R.drawable.ic_error_circle,
         )
     }
-    status.verified -> if (dark) {
+    HeroState.READY -> if (dark) {
         HeroPalette(
             background = Color(0xFF1E3A29),
             content = Color(0xFFEAF7ED),
@@ -501,7 +547,28 @@ private fun heroPalette(status: TelegramStatus, dark: Boolean): HeroPalette = wh
             iconRes = R.drawable.ic_check_circle,
         )
     }
-    else -> if (dark) {
+    HeroState.CHECKING -> if (dark) {
+        HeroPalette(
+            background = Color(0xFF26303B),
+            content = Color(0xFFE2E8F0),
+            secondary = Color(0xFF94A3B8),
+            accent = Color(0xFF94A3B8),
+            badge = Color(0xFF64748B),
+            iconRes = R.drawable.ic_update,
+        )
+    } else {
+        HeroPalette(
+            background = Color(0xFFEEF2F6),
+            content = Color(0xFF334155),
+            secondary = Color(0xFF64748B),
+            accent = Color(0xFF6B7A90),
+            badge = Color(0xFF64748B),
+            iconRes = R.drawable.ic_update,
+        )
+    }
+    HeroState.UNTESTED,
+    HeroState.NOT_AUTHORIZED,
+    -> if (dark) {
         HeroPalette(
             background = Color(0xFF3A2D18),
             content = Color(0xFFFFD08A),
@@ -523,31 +590,40 @@ private fun heroPalette(status: TelegramStatus, dark: Boolean): HeroPalette = wh
 }
 
 @Composable
-private fun HeroCard(status: TelegramStatus) {
-    val palette = heroPalette(status, isSystemInDarkTheme())
+private fun HeroCard(status: TelegramStatus, hookActive: Boolean?) {
+    val state = heroState(status, hookActive)
+    val palette = heroPalette(state, isSystemInDarkTheme())
     val statusTitle: String
     val statusSubtitle: String
-    when {
-        status.versionName == null -> {
+    when (state) {
+        HeroState.NOT_FOUND -> {
             statusTitle = stringResource(R.string.hero_status_not_found)
             statusSubtitle = stringResource(
                 R.string.hero_subtitle_install,
                 TelegramSupport.VERSION_NAME,
             )
         }
-        status.verified -> {
-            statusTitle = stringResource(R.string.hero_status_ready)
-            statusSubtitle = stringResource(
-                R.string.hero_subtitle_telegram,
-                status.versionName,
-                status.versionCode ?: 0L,
-            )
-        }
-        else -> {
+        HeroState.UNTESTED -> {
             statusTitle = stringResource(R.string.hero_status_untested)
             statusSubtitle = stringResource(
                 R.string.hero_subtitle_telegram,
-                status.versionName,
+                status.versionName.orEmpty(),
+                status.versionCode ?: 0L,
+            )
+        }
+        HeroState.CHECKING -> {
+            statusTitle = stringResource(R.string.hero_status_checking)
+            statusSubtitle = stringResource(R.string.hero_subtitle_checking)
+        }
+        HeroState.NOT_AUTHORIZED -> {
+            statusTitle = stringResource(R.string.hero_status_not_authorized)
+            statusSubtitle = stringResource(R.string.hero_subtitle_not_authorized)
+        }
+        HeroState.READY -> {
+            statusTitle = stringResource(R.string.hero_status_ready)
+            statusSubtitle = stringResource(
+                R.string.hero_subtitle_telegram,
+                status.versionName.orEmpty(),
                 status.versionCode ?: 0L,
             )
         }

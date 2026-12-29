@@ -38,6 +38,7 @@
 - **Miuix settings UI** — HyperOS-style interface built with Compose Multiplatform, with a SukiSU-style home status card, stat tiles, inline three-tier selector, info card, and Home/Parameters/More bottom-navigation tabs; updates and About share the More page.
 - **Localized UI** — English (default) and Simplified Chinese via Android string resources and `android:localeConfig`; follows the system or per-app language.
 - **In-app update check** — checks the release `update.json` over HTTPS, compares `versionCode`, and offers the new APK download; the auto-check toggle runs on launch/resume at most once every 6 hours, and a discovered update stays visible across restarts.
+- **LSPosed scope status** — probes the running Telegram process for the module hook heartbeat; the home card shows `Not authorized` until the module is enabled and scoped to Telegram in LSPosed.
 - **LSPosed `XSharedPreferences` transport** — no exported `ContentProvider`, no world-readable files, and no Android 11+ package-visibility dependency.
 - **Runtime layout guard** — validates the obfuscated `FileLoadOperation` fields/methods and supports both Play (`j74`) and website (`l74`) 13.4.6 builds. There is no hard `versionName`/`versionCode` lock; if no known layout matches, hooks stay inactive.
 - **Reversible** — does not write to Telegram's data directory; disable the scope or uninstall the module to roll back.
