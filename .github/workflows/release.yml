@@ -105,9 +105,9 @@ jobs:
           fi
           PREV="$(git describe --tags --abbrev=0 "${TAG}^" 2>/dev/null || true)"
           if [ -n "$PREV" ]; then
-            RELEASE_NOTES="$(git log --no-merges --pretty=format:'%s' "${PREV}..${TAG}" | paste -sd '; ' -)"
+            RELEASE_NOTES="$(git log --no-merges --pretty=format:'%s' "${PREV}..${TAG}" | awk 'NR > 1 { printf "; " } { printf "%s", $0 }')"
           else
-            RELEASE_NOTES="$(git log --no-merges --pretty=format:'%s' "${TAG}" | paste -sd '; ' -)"
+            RELEASE_NOTES="$(git log --no-merges --pretty=format:'%s' "${TAG}" | awk 'NR > 1 { printf "; " } { printf "%s", $0 }')"
           fi
           APK_URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/TelegramBoost-v${VERSION}.apk"
           export VERSION_NAME VERSION_CODE APK_URL RELEASE_NOTES
