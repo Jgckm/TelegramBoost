@@ -42,7 +42,10 @@ jobs:
           APK="dist/TelegramBoost-v${VERSION}.apk"
           test -f "$APK"
           test -f "${APK}.sha256"
-          (cd dist && sha256sum -c "TelegramBoost-v${VERSION}.apk.sha256")
+          EXPECTED="$(awk '{print $1}' "${APK}.sha256")"
+          ACTUAL="$(sha256sum "$APK" | awk '{print $1}')"
+          test "$EXPECTED" = "$ACTUAL"
+          echo "verified $APK: $ACTUAL"
 
       - name: Publish Release
         env:
