@@ -9,6 +9,7 @@
   <img alt="Android 12L+" src="https://img.shields.io/badge/Android-12L%2B-3DDC84?style=flat-square&amp;logo=android&amp;logoColor=white">
   <img alt="LSPosed module" src="https://img.shields.io/badge/LSPosed-module-FF6B6B?style=flat-square">
   <img alt="Status: real-device verified" src="https://img.shields.io/badge/Status-real--device%20verified-success?style=flat-square">
+  <a href="https://github.com/Jgckm/TelegramBoost/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/Jgckm/TelegramBoost/actions/workflows/ci.yml/badge.svg"></a>
 </p>
 
 <p align="center">
@@ -126,6 +127,10 @@ TelegramBoost 基于对 `Telegram - v13.4.6.apk`（Play 构建，SHA-256 `7c2e31
 
 应用内的 **检查更新** 卡片会从 `main` 分支通过 HTTPS 读取 [update.json](update.json)，与已安装应用的 `versionCode` 比较；发现新版本时显示更新说明，并可点击 `apkUrl` 下载 APK。发布时手动递增版本号、重新构建 `dist/` 下的 APK 并编辑 `update.json`，不使用 CI 自动发行。
 
+## CI
+
+GitHub Actions（[`.github/workflows/ci.yml`](.github/workflows/ci.yml)）在推送到 `main`、Pull Request 和手动触发时运行：安装 Android SDK 37，执行 `:app:lintDebug`，构建 debug 与未签名 release APK，并校验模块 APK 元数据。CI **不会**发布 Release 或更新 `dist/`；发布仍为手动流程（本地通过 `keystore.properties` 进行 release 签名并更新 `update.json`）。
+
 ## 构建
 
 | 工具 | 版本 |
@@ -217,6 +222,7 @@ python3 tools/verify_targets.py [path/to/Telegram.apk] [--module module.apk]
 
 ```text
 .
+├── .github/workflows/ci.yml            # 构建与 lint CI（不发布）
 ├── app/
 │   ├── build.gradle.kts
 │   ├── libs/api-82.jar                 # compileOnly: Xposed API 82

@@ -9,6 +9,7 @@
   <img alt="Android 12L+" src="https://img.shields.io/badge/Android-12L%2B-3DDC84?style=flat-square&amp;logo=android&amp;logoColor=white">
   <img alt="LSPosed module" src="https://img.shields.io/badge/LSPosed-module-FF6B6B?style=flat-square">
   <img alt="Status: real-device verified" src="https://img.shields.io/badge/Status-real--device%20verified-success?style=flat-square">
+  <a href="https://github.com/Jgckm/TelegramBoost/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/Jgckm/TelegramBoost/actions/workflows/ci.yml/badge.svg"></a>
 </p>
 
 <p align="center">
@@ -126,6 +127,10 @@ The obfuscated class appears as `defpackage.j74` in JADX, but its actual DEX nam
 
 The **Check for updates** card in the app fetches [update.json](update.json) from the `main` branch over HTTPS, compares its `versionCode` with the installed app, and — when a newer version exists — shows the release notes and opens `apkUrl` for the APK download. Releases are published manually by bumping the app version, rebuilding the APK under `dist/`, and editing `update.json`; no CI release automation is used.
 
+## CI
+
+GitHub Actions ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs on pushes to `main`, pull requests, and manual dispatches. It installs Android SDK 37, runs `:app:lintDebug`, builds debug and unsigned release APKs, and verifies the module APK metadata. CI does **not** publish releases or update `dist/`; releases remain manual (local signing via `keystore.properties` plus `update.json`).
+
 ## Build
 
 | Tool | Version |
@@ -217,6 +222,7 @@ Without arguments the script uses `./Telegram - v13.4.6.apk` and `app/build/outp
 
 ```text
 .
+├── .github/workflows/ci.yml            # Build & lint CI (no publishing)
 ├── app/
 │   ├── build.gradle.kts
 │   ├── libs/api-82.jar                 # compileOnly: Xposed API 82
