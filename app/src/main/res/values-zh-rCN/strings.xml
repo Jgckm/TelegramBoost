@@ -3,41 +3,35 @@
     <string name="app_name">TelegramBoost</string>
     <string name="xposed_description">解除 Telegram 客户端下载限速，三挡可调，Miuix 界面。</string>
 
-    <string name="ui_subtitle">Telegram 客户端下载加速</string>
-    <string name="status_not_found">未检测到 Telegram</string>
-    <string name="status_telegram_version">Telegram v%1$s (%2$d)</string>
-    <string name="status_install_first">请先安装 Telegram Android v%1$s</string>
-    <string name="status_version_matched">与已验证的 %1$s 构建一致</string>
-    <string name="status_version_unsupported">未验证的 Telegram 版本 · 仅在找到预期混淆布局时生效</string>
-    <string name="status_badge_verified">已验证</string>
-    <string name="status_badge_not_found">未检测到</string>
-    <string name="status_badge_untested">未验证</string>
+    <string name="tab_home">首页</string>
+    <string name="tab_more">更多</string>
+    <string name="page_more">更多</string>
 
-    <string name="section_speed_tier">限速挡位</string>
+    <string name="home_stat_requests">并发请求</string>
+    <string name="home_stat_window">大文件窗口</string>
+    <string name="home_info_module_version">模块版本</string>
+    <string name="home_info_telegram_version">Telegram 版本</string>
+    <string name="home_info_tier">当前挡位</string>
+    <string name="home_info_not_found">未安装</string>
+    <string name="section_current_config">当前配置</string>
+    <string name="section_module_info">模块信息</string>
+    <string name="home_footnote">新参数对新下载任务立即生效；正在进行的下载可暂停后继续以应用新参数。</string>
+
+    <string name="section_speed_tier">速度挡位</string>
+    <string name="tier_short">第 %1$d 挡</string>
+    <string name="tier_compact_requests">%1$d 请求</string>
     <string name="tier_title">第 %1$d 挡 · %2$s</string>
     <string name="tier_balanced_name">均衡</string>
-    <string name="tier_balanced_summary">会员级 · 8 连接 · 16 MiB 并发窗口</string>
     <string name="tier_fast_name">高速</string>
-    <string name="tier_fast_summary">64 请求 · 8 连接 · 32 MiB 并发窗口</string>
     <string name="tier_extreme_name">极速</string>
-    <string name="tier_extreme_summary">1 MB 分片 · 8 连接 · 64 MiB 并发窗口</string>
 
-    <string name="section_current_settings">当前参数</string>
     <string name="param_chunk_size">分片大小</string>
-    <string name="param_max_requests">并发请求上限</string>
-    <string name="param_connection_pool">下载连接池</string>
     <string name="param_large_window">大文件并发窗口</string>
-    <string name="param_small_budget">小文件字节预算</string>
-    <string name="param_large_scheduler">大文件调度</string>
 
     <string name="value_kb">%1$d KB</string>
     <string name="value_window_mib">%1$d MiB</string>
     <string name="value_request_count">%1$d</string>
-    <string name="value_connection_count">8</string>
-    <string name="value_small_budget">16 MiB（会员级）</string>
-    <string name="value_count_scheduler">计数调度</string>
 
-    <string name="footnote_changes">切换后对新的下载任务立即生效；正在进行的下载可能暂停后继续才会采用新参数。已知大小的小文件使用会员级 16 MiB 字节预算，大文件按所选挡位使用计数调度。</string>
     <string name="footnote_scope">本模块只解除 Telegram 客户端自身的并发与预算限制，不改变服务端对账号的限速策略。使用前请在 LSPosed 中启用模块，并把作用域勾选为 Telegram。</string>
 
     <string name="section_updates">更新</string>
@@ -53,6 +47,11 @@
     <string name="update_checking_button">检查中…</string>
     <string name="update_download">下载更新</string>
     <string name="update_notes">更新内容：%1$s</string>
+    <string name="update_info_version">已安装版本</string>
+    <string name="update_info_source">更新源</string>
+    <string name="update_info_source_value">GitHub Releases</string>
+    <string name="update_info_interval">检查间隔</string>
+    <string name="update_info_interval_value">最多每 6 小时一次</string>
 
     <string name="section_about">关于</string>
     <string name="about_version">版本</string>

@@ -4,20 +4,23 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
-import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -27,12 +30,20 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.vectorResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import com.jgckm.telegramboost.BoostPrefs
@@ -47,13 +58,15 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
+import top.yukonga.miuix.kmp.basic.NavigationBar
+import top.yukonga.miuix.kmp.basic.NavigationBarItem
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TopAppBar
-import top.yukonga.miuix.kmp.preference.RadioButtonPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.theme.darkColorScheme
@@ -61,11 +74,11 @@ import top.yukonga.miuix.kmp.theme.lightColorScheme
 
 private const val REPO_URL = "https://github.com/Jgckm/TelegramBoost"
 private const val ISSUES_URL = "$REPO_URL/issues"
+private const val RELEASES_URL = "$REPO_URL/releases/latest"
 
 private data class TelegramStatus(
     val versionName: String?,
     val versionCode: Long?,
-    val verified: Boolean,
 )
 
 private sealed interface UpdateUiState {
@@ -74,6 +87,23 @@ private sealed interface UpdateUiState {
     data object UpToDate : UpdateUiState
     data class Available(val info: UpdateInfo) : UpdateUiState
     data class Failed(val message: String) : UpdateUiState
+}
+
+private enum class BoostPage(
+    val titleRes: Int,
+    val labelRes: Int,
+    val iconRes: Int,
+) {
+    HOME(
+        titleRes = R.string.app_name,
+        labelRes = R.string.tab_home,
+        iconRes = R.drawable.ic_home,
+    ),
+    MORE(
+        titleRes = R.string.page_more,
+        labelRes = R.string.tab_more,
+        iconRes = R.drawable.ic_about,
+    ),
 }
 
 @Composable
@@ -100,6 +130,8 @@ private fun BoostScreen() {
         )
     }
     val selected = BoostTiers.byId(tier)
+    var pageIndex by rememberSaveable { mutableIntStateOf(0) }
+    val page = BoostPage.entries[pageIndex]
 
     val performCheck: (Boolean) -> Unit = { manual ->
         val previousState = updateState
@@ -140,7 +172,6 @@ private fun BoostScreen() {
             performCheck(false)
         }
     }
-
     LaunchedEffect(autoCheck) {
         if (autoCheck) autoCheckIfDue()
     }
@@ -149,50 +180,46 @@ private fun BoostScreen() {
         if (autoCheck) autoCheckIfDue()
     }
 
+    val pageBackground = if (isSystemInDarkTheme()) {
+        MiuixTheme.colorScheme.background
+    } else {
+        Color(0xFFF7F7F7)
+    }
     Scaffold(
-        containerColor = MiuixTheme.colorScheme.background,
+        containerColor = pageBackground,
         topBar = {
             TopAppBar(
-                title = stringResource(R.string.app_name),
-                subtitle = stringResource(R.string.ui_subtitle),
+                title = stringResource(page.titleRes),
             )
         },
-    ) { padding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .verticalScroll(rememberScrollState())
-                .padding(bottom = 28.dp),
-        ) {
-            StatusCard(status)
-
-            SmallTitle(stringResource(R.string.section_speed_tier))
-            Card(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 12.dp),
-                insideMargin = PaddingValues(0.dp),
-            ) {
-                BoostTiers.all.forEach { spec ->
-                    val tierName = stringResource(spec.titleRes)
-                    RadioButtonPreference(
-                        title = stringResource(R.string.tier_title, spec.id + 1, tierName),
-                        summary = stringResource(spec.summaryRes),
-                        selected = tier == spec.id,
-                        onClick = {
-                            tier = spec.id
-                            BoostPrefs.setTier(context, spec.id)
-                        },
+        bottomBar = {
+            NavigationBar {
+                BoostPage.entries.forEachIndexed { index, item ->
+                    NavigationBarItem(
+                        selected = pageIndex == index,
+                        onClick = { pageIndex = index },
+                        icon = ImageVector.vectorResource(item.iconRes),
+                        label = stringResource(item.labelRes),
                     )
                 }
             }
-
-            SmallTitle(stringResource(R.string.section_current_settings))
-            ParameterCard(selected)
-
-            SmallTitle(stringResource(R.string.section_updates))
-            UpdateCard(
+        },
+    ) { padding ->
+        when (page) {
+            BoostPage.HOME -> HomePage(
+                padding = padding,
+                status = status,
+                selected = selected,
+                versionName = ownVersionName,
+                versionCode = ownVersionCode,
+                tier = tier,
+                onTierChange = { id ->
+                    tier = id
+                    BoostPrefs.setTier(context, id)
+                },
+            )
+            BoostPage.MORE -> MorePage(
+                padding = padding,
                 currentVersionName = ownVersionName,
                 currentVersionCode = ownVersionCode,
                 state = updateState,
@@ -203,168 +230,292 @@ private fun BoostScreen() {
                 },
                 onCheck = { performCheck(true) },
                 onDownload = { url -> openUrl(context, url) },
-            )
-
-            SmallTitle(stringResource(R.string.section_about))
-            AboutCard(
-                versionName = ownVersionName,
-                versionCode = ownVersionCode,
                 onOpenUrl = { url -> openUrl(context, url) },
-            )
-
-            Text(
-                text = stringResource(R.string.footnote_changes),
-                modifier = Modifier.padding(horizontal = 28.dp, vertical = 12.dp),
-                style = MiuixTheme.textStyles.footnote1,
-                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-            )
-            Text(
-                text = stringResource(R.string.footnote_scope),
-                modifier = Modifier.padding(horizontal = 28.dp),
-                style = MiuixTheme.textStyles.footnote1,
-                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
             )
         }
     }
 }
 
 @Composable
-private fun StatusCard(status: TelegramStatus) {
-    val badgeText = when {
-        status.versionName == null -> stringResource(R.string.status_badge_not_found)
-        status.verified -> stringResource(R.string.status_badge_verified)
-        else -> stringResource(R.string.status_badge_untested)
+private fun ScrollablePage(
+    padding: PaddingValues,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(padding)
+            .verticalScroll(rememberScrollState())
+            .padding(top = 8.dp, bottom = 28.dp),
+        content = content,
+    )
+}
+
+@Composable
+private fun HomePage(
+    padding: PaddingValues,
+    status: TelegramStatus,
+    selected: BoostTier,
+    versionName: String,
+    versionCode: Long,
+    tier: Int,
+    onTierChange: (Int) -> Unit,
+) {
+    ScrollablePage(padding) {
+        SmallTitle(stringResource(R.string.section_current_config))
+        HomeStats(selected)
+        SmallTitle(stringResource(R.string.section_speed_tier))
+        TierSelector(tier = tier, onTierChange = onTierChange)
+        SmallTitle(stringResource(R.string.section_module_info))
+        HomeInfoCard(
+            status = status,
+            selected = selected,
+            versionName = versionName,
+            versionCode = versionCode,
+        )
+        Text(
+            text = stringResource(R.string.home_footnote),
+            modifier = Modifier.padding(horizontal = 28.dp, vertical = 12.dp),
+            style = MiuixTheme.textStyles.footnote1,
+            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+        )
     }
-    val badgeColor = when {
-        status.versionName == null -> MiuixTheme.colorScheme.onSurfaceVariantSummary
-        status.verified -> MiuixTheme.colorScheme.primary
-        else -> MiuixTheme.colorScheme.error
+}
+
+@Composable
+private fun TierSelector(
+    tier: Int,
+    onTierChange: (Int) -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        BoostTiers.all.forEach { spec ->
+            val isSelected = tier == spec.id
+            val shape = RoundedCornerShape(CardDefaults.CornerRadius)
+            val borderModifier = if (isSelected) {
+                Modifier.border(1.5.dp, MiuixTheme.colorScheme.primary, shape)
+            } else {
+                Modifier
+            }
+            Card(
+                modifier = Modifier
+                    .weight(1f)
+                    .heightIn(min = 112.dp)
+                    .then(borderModifier)
+                    .selectable(
+                        selected = isSelected,
+                        onClick = { onTierChange(spec.id) },
+                        role = Role.RadioButton,
+                    ),
+                insideMargin = PaddingValues(horizontal = 12.dp, vertical = 12.dp),
+            ) {
+                Column(
+                    modifier = Modifier.fillMaxSize(),
+                    verticalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Text(
+                        text = stringResource(R.string.tier_short, spec.id + 1),
+                        style = MiuixTheme.textStyles.footnote1,
+                        color = if (isSelected) {
+                            MiuixTheme.colorScheme.primary
+                        } else {
+                            MiuixTheme.colorScheme.onSurfaceVariantSummary
+                        },
+                    )
+                    Text(
+                        text = stringResource(spec.titleRes),
+                        style = MiuixTheme.textStyles.title3,
+                        color = if (isSelected) {
+                            MiuixTheme.colorScheme.primary
+                        } else {
+                            MiuixTheme.colorScheme.onSurface
+                        },
+                    )
+                    Column {
+                        Text(
+                            text = stringResource(R.string.tier_compact_requests, spec.maxRequests),
+                            style = MiuixTheme.textStyles.footnote1,
+                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                        )
+                        Text(
+                            text = stringResource(R.string.value_window_mib, spec.windowMiB),
+                            style = MiuixTheme.textStyles.footnote1,
+                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                        )
+                    }
+                }
+            }
+        }
     }
+}
+
+@Composable
+private fun MorePage(
+    padding: PaddingValues,
+    currentVersionName: String,
+    currentVersionCode: Long,
+    state: UpdateUiState,
+    autoCheck: Boolean,
+    onAutoCheckChange: (Boolean) -> Unit,
+    onCheck: () -> Unit,
+    onDownload: (String) -> Unit,
+    onOpenUrl: (String) -> Unit,
+) {
+    ScrollablePage(padding) {
+        SmallTitle(stringResource(R.string.section_updates))
+        UpdateCard(
+            currentVersionName = currentVersionName,
+            currentVersionCode = currentVersionCode,
+            state = state,
+            autoCheck = autoCheck,
+            onAutoCheckChange = onAutoCheckChange,
+            onCheck = onCheck,
+            onDownload = onDownload,
+        )
+        UpdateDetailsCard(
+            versionName = currentVersionName,
+            versionCode = currentVersionCode,
+            onOpenUrl = onOpenUrl,
+        )
+        SmallTitle(stringResource(R.string.section_about))
+        AboutCard(
+            versionName = currentVersionName,
+            versionCode = currentVersionCode,
+            onOpenUrl = onOpenUrl,
+        )
+        Text(
+            text = stringResource(R.string.footnote_scope),
+            modifier = Modifier.padding(horizontal = 28.dp, vertical = 12.dp),
+            style = MiuixTheme.textStyles.footnote1,
+            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+        )
+    }
+}
+
+@Composable
+private fun UpdateDetailsCard(
+    versionName: String,
+    versionCode: Long,
+    onOpenUrl: (String) -> Unit,
+) {
     Card(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 12.dp, vertical = 8.dp),
-        insideMargin = PaddingValues(horizontal = 20.dp, vertical = 16.dp),
+        insideMargin = PaddingValues(0.dp),
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.Top,
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = if (status.versionName == null) {
-                        stringResource(R.string.status_not_found)
-                    } else {
-                        stringResource(
-                            R.string.status_telegram_version,
-                            status.versionName,
-                            status.versionCode ?: 0L,
-                        )
-                    },
-                    style = MiuixTheme.textStyles.title2,
-                )
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    text = when {
-                        status.versionName == null ->
-                            stringResource(
-                                R.string.status_install_first,
-                                TelegramSupport.VERSION_NAME,
-                            )
-                        status.verified ->
-                            stringResource(
-                                R.string.status_version_matched,
-                                TelegramSupport.VERIFIED_VERSION_NAME,
-                            )
-                        else -> stringResource(R.string.status_version_unsupported)
-                    },
-                    style = MiuixTheme.textStyles.body2,
-                    color = if (status.verified) {
-                        MiuixTheme.colorScheme.primary
-                    } else {
-                        MiuixTheme.colorScheme.onSurfaceVariantSummary
-                    },
-                )
-            }
-            Spacer(Modifier.width(8.dp))
-            Text(
-                text = badgeText,
-                style = MiuixTheme.textStyles.footnote1,
-                color = badgeColor,
-                modifier = Modifier
-                    .background(
-                        color = badgeColor.copy(alpha = 0.12f),
-                        shape = RoundedCornerShape(50),
-                    )
-                    .padding(horizontal = 10.dp, vertical = 4.dp),
-            )
-        }
+        InfoRow(
+            label = stringResource(R.string.update_info_version),
+            value = stringResource(R.string.about_version_value, versionName, versionCode),
+        )
+        HorizontalDivider(modifier = Modifier.padding(horizontal = 20.dp))
+        InfoRow(
+            label = stringResource(R.string.update_info_source),
+            value = stringResource(R.string.update_info_source_value),
+            valueIsLink = true,
+            onClick = { onOpenUrl(RELEASES_URL) },
+        )
+        HorizontalDivider(modifier = Modifier.padding(horizontal = 20.dp))
+        InfoRow(
+            label = stringResource(R.string.update_info_interval),
+            value = stringResource(R.string.update_info_interval_value),
+        )
     }
 }
 
 @Composable
-private fun ParameterCard(spec: BoostTier) {
-    Card(
+private fun HomeStats(spec: BoostTier) {
+    Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 12.dp),
-        insideMargin = PaddingValues(horizontal = 20.dp, vertical = 16.dp),
+            .padding(horizontal = 12.dp, vertical = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            MetricCell(
-                label = stringResource(R.string.param_chunk_size),
-                value = stringResource(R.string.value_kb, spec.chunkKb),
-                modifier = Modifier.weight(1f),
-            )
-            MetricCell(
-                label = stringResource(R.string.param_max_requests),
-                value = stringResource(R.string.value_request_count, spec.maxRequests),
-                modifier = Modifier.weight(1f),
-            )
-        }
-        Spacer(Modifier.height(12.dp))
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            MetricCell(
-                label = stringResource(R.string.param_connection_pool),
-                value = stringResource(R.string.value_connection_count),
-                modifier = Modifier.weight(1f),
-            )
-            MetricCell(
-                label = stringResource(R.string.param_large_window),
-                value = stringResource(R.string.value_window_mib, spec.windowMiB),
-                modifier = Modifier.weight(1f),
-            )
-        }
-        HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
-        ParameterRow(
-            stringResource(R.string.param_small_budget),
-            stringResource(R.string.value_small_budget),
+        StatCard(
+            value = stringResource(R.string.value_request_count, spec.maxRequests),
+            label = stringResource(R.string.home_stat_requests),
+            modifier = Modifier.weight(1f),
         )
-        ParameterRow(
-            stringResource(R.string.param_large_scheduler),
-            stringResource(R.string.value_count_scheduler),
+        StatCard(
+            value = stringResource(R.string.value_window_mib, spec.windowMiB),
+            label = stringResource(R.string.home_stat_window),
+            modifier = Modifier.weight(1f),
         )
     }
 }
 
 @Composable
-private fun MetricCell(label: String, value: String, modifier: Modifier = Modifier) {
-    Column(modifier = modifier) {
+private fun StatCard(value: String, label: String, modifier: Modifier = Modifier) {
+    Card(
+        modifier = modifier,
+        insideMargin = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
+    ) {
         Text(
-            text = label,
-            style = MiuixTheme.textStyles.footnote1,
-            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+            text = value,
+            style = MiuixTheme.textStyles.title1.copy(
+                fontSize = 26.sp,
+                fontWeight = FontWeight.Bold,
+            ),
         )
         Spacer(Modifier.height(2.dp))
         Text(
-            text = value,
-            style = MiuixTheme.textStyles.title3,
+            text = label,
+            style = MiuixTheme.textStyles.body2,
+            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+        )
+    }
+}
+
+@Composable
+private fun HomeInfoCard(
+    status: TelegramStatus,
+    selected: BoostTier,
+    versionName: String,
+    versionCode: Long,
+) {
+    val telegramVersion = if (status.versionName == null) {
+        stringResource(R.string.home_info_not_found)
+    } else {
+        stringResource(
+            R.string.about_version_value,
+            status.versionName,
+            status.versionCode ?: 0L,
+        )
+    }
+    val tierName = stringResource(selected.titleRes)
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        insideMargin = PaddingValues(0.dp),
+    ) {
+        InfoRow(
+            label = stringResource(R.string.home_info_module_version),
+            value = stringResource(R.string.about_version_value, versionName, versionCode),
+        )
+        HorizontalDivider(modifier = Modifier.padding(horizontal = 20.dp))
+        InfoRow(
+            label = stringResource(R.string.home_info_telegram_version),
+            value = telegramVersion,
+        )
+        HorizontalDivider(modifier = Modifier.padding(horizontal = 20.dp))
+        InfoRow(
+            label = stringResource(R.string.home_info_tier),
+            value = stringResource(R.string.tier_title, selected.id + 1, tierName),
+        )
+        HorizontalDivider(modifier = Modifier.padding(horizontal = 20.dp))
+        InfoRow(
+            label = stringResource(R.string.param_chunk_size),
+            value = stringResource(R.string.value_kb, selected.chunkKb),
+        )
+        HorizontalDivider(modifier = Modifier.padding(horizontal = 20.dp))
+        InfoRow(
+            label = stringResource(R.string.param_large_window),
+            value = stringResource(R.string.value_window_mib, selected.windowMiB),
         )
     }
 }
@@ -517,44 +668,29 @@ private fun InfoRow(
         Modifier.fillMaxWidth()
     }
     Row(
-        modifier = rowModifier.padding(horizontal = 20.dp, vertical = 14.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
+        modifier = rowModifier
+            .heightIn(min = 48.dp)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
             text = label,
-            style = MiuixTheme.textStyles.body2,
-            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+            style = MiuixTheme.textStyles.body2.copy(fontWeight = FontWeight.Medium),
+            color = MiuixTheme.colorScheme.onSurface,
         )
+        Spacer(Modifier.width(16.dp))
         Text(
             text = value,
-            style = MiuixTheme.textStyles.body1,
+            style = MiuixTheme.textStyles.body2.copy(
+                fontSize = 13.sp,
+            ),
             color = if (valueIsLink) {
                 MiuixTheme.colorScheme.primary
             } else {
                 MiuixTheme.colorScheme.onSurfaceVariantSummary
             },
-        )
-    }
-}
-
-@Composable
-private fun ParameterRow(label: String, value: String) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 7.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = label,
-            style = MiuixTheme.textStyles.body2,
-            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-        )
-        Text(
-            text = value,
-            style = MiuixTheme.textStyles.body1,
+            textAlign = TextAlign.End,
+            modifier = Modifier.weight(1f),
         )
     }
 }
@@ -566,13 +702,12 @@ private fun telegramStatus(context: Context): TelegramStatus {
             return TelegramStatus(
                 versionName = info.versionName,
                 versionCode = TelegramSupport.versionCode(info),
-                verified = TelegramSupport.isVerifiedVersion(info),
             )
         } catch (_: PackageManager.NameNotFoundException) {
             // Try the next Telegram package.
         }
     }
-    return TelegramStatus(null, null, false)
+    return TelegramStatus(null, null)
 }
 
 private fun openUrl(context: Context, url: String) {
