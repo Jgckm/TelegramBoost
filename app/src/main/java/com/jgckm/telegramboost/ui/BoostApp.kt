@@ -304,7 +304,7 @@ private fun TierSelector(
             Card(
                 modifier = Modifier
                     .weight(1f)
-                    .height(112.dp)
+                    .heightIn(min = 112.dp)
                     .then(borderModifier)
                     .selectable(
                         selected = isSelected,
