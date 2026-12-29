@@ -3,22 +3,26 @@
     <string name="app_name">TelegramBoost</string>
     <string name="xposed_description">解除 Telegram 客户端下载限速，三挡可调，Miuix 界面。</string>
 
-    <string name="ui_subtitle">Telegram 客户端下载加速</string>
-    <string name="ui_updates_subtitle">自动检查、更新说明与下载</string>
-    <string name="ui_about_subtitle">项目链接、版本与许可证</string>
     <string name="tab_home">首页</string>
+    <string name="tab_tiers">挡位</string>
     <string name="tab_updates">更新</string>
     <string name="tab_about">关于</string>
-    <string name="status_not_found">未检测到 Telegram</string>
-    <string name="status_telegram_version">Telegram v%1$s (%2$d)</string>
-    <string name="status_install_first">请先安装 Telegram Android v%1$s</string>
-    <string name="status_version_matched">与已验证的 %1$s 构建一致</string>
-    <string name="status_version_unsupported">未验证的 Telegram 版本 · 仅在找到预期混淆布局时生效</string>
-    <string name="status_badge_verified">已验证</string>
-    <string name="status_badge_not_found">未检测到</string>
-    <string name="status_badge_untested">未验证</string>
+    <string name="page_tiers">速度挡位</string>
 
-    <string name="section_speed_tier">限速挡位</string>
+    <string name="hero_badge">LSPOSED</string>
+    <string name="hero_status_ready">就绪</string>
+    <string name="hero_status_not_found">未检测到</string>
+    <string name="hero_status_untested">未验证</string>
+    <string name="hero_subtitle_telegram">Telegram %1$s (%2$d)</string>
+    <string name="hero_subtitle_install">请安装 Telegram Android %1$s</string>
+
+    <string name="home_stat_requests">并发请求</string>
+    <string name="home_stat_window">大文件窗口</string>
+    <string name="home_info_module_version">模块版本</string>
+    <string name="home_info_telegram_version">Telegram 版本</string>
+    <string name="home_info_tier">当前挡位</string>
+    <string name="home_info_not_found">未安装</string>
+
     <string name="tier_title">第 %1$d 挡 · %2$s</string>
     <string name="tier_balanced_name">均衡</string>
     <string name="tier_balanced_summary">会员级 · 8 连接 · 16 MiB 并发窗口</string>

@@ -3,22 +3,26 @@
     <string name="app_name">TelegramBoost</string>
     <string name="xposed_description">Client-side download accelerator for Telegram with three adjustable tiers and a Miuix UI.</string>
 
-    <string name="ui_subtitle">Telegram client download acceleration</string>
-    <string name="ui_updates_subtitle">Automatic checks, release notes, and downloads</string>
-    <string name="ui_about_subtitle">Project links, version, and license</string>
     <string name="tab_home">Home</string>
+    <string name="tab_tiers">Tiers</string>
     <string name="tab_updates">Updates</string>
     <string name="tab_about">About</string>
-    <string name="status_not_found">Telegram not found</string>
-    <string name="status_telegram_version">Telegram v%1$s (%2$d)</string>
-    <string name="status_install_first">Install Telegram Android v%1$s first</string>
-    <string name="status_version_matched">Matches verified %1$s build</string>
-    <string name="status_version_unsupported">Untested Telegram version · hooks apply only when the expected layout is found</string>
-    <string name="status_badge_verified">Verified</string>
-    <string name="status_badge_not_found">Not found</string>
-    <string name="status_badge_untested">Untested</string>
+    <string name="page_tiers">Speed tiers</string>
 
-    <string name="section_speed_tier">Speed tier</string>
+    <string name="hero_badge">LSPOSED</string>
+    <string name="hero_status_ready">Ready</string>
+    <string name="hero_status_not_found">Not found</string>
+    <string name="hero_status_untested">Untested</string>
+    <string name="hero_subtitle_telegram">Telegram %1$s (%2$d)</string>
+    <string name="hero_subtitle_install">Install Telegram Android %1$s</string>
+
+    <string name="home_stat_requests">Max requests</string>
+    <string name="home_stat_window">Large-file window</string>
+    <string name="home_info_module_version">Module version</string>
+    <string name="home_info_telegram_version">Telegram version</string>
+    <string name="home_info_tier">Current tier</string>
+    <string name="home_info_not_found">Not installed</string>
+
     <string name="tier_title">Tier %1$d · %2$s</string>
     <string name="tier_balanced_name">Balanced</string>
     <string name="tier_balanced_summary">Premium-equivalent · 8 connections · 16 MiB window</string>

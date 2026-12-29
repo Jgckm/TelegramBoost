@@ -8,6 +8,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
@@ -16,7 +17,9 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -32,10 +35,14 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -52,6 +59,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
+import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.NavigationBar
 import top.yukonga.miuix.kmp.basic.NavigationBarItem
 import top.yukonga.miuix.kmp.basic.Scaffold
@@ -85,25 +93,26 @@ private sealed interface UpdateUiState {
 
 private enum class BoostPage(
     val titleRes: Int,
-    val subtitleRes: Int,
     val labelRes: Int,
     val iconRes: Int,
 ) {
     HOME(
         titleRes = R.string.app_name,
-        subtitleRes = R.string.ui_subtitle,
         labelRes = R.string.tab_home,
         iconRes = R.drawable.ic_home,
     ),
+    TIERS(
+        titleRes = R.string.page_tiers,
+        labelRes = R.string.tab_tiers,
+        iconRes = R.drawable.ic_tier,
+    ),
     UPDATES(
         titleRes = R.string.section_updates,
-        subtitleRes = R.string.ui_updates_subtitle,
         labelRes = R.string.tab_updates,
         iconRes = R.drawable.ic_update,
     ),
     ABOUT(
         titleRes = R.string.section_about,
-        subtitleRes = R.string.ui_about_subtitle,
         labelRes = R.string.tab_about,
         iconRes = R.drawable.ic_about,
     ),
@@ -184,12 +193,16 @@ private fun BoostScreen() {
         if (autoCheck) autoCheckIfDue()
     }
 
+    val pageBackground = if (isSystemInDarkTheme()) {
+        MiuixTheme.colorScheme.background
+    } else {
+        Color(0xFFF7F7F7)
+    }
     Scaffold(
-        containerColor = MiuixTheme.colorScheme.background,
+        containerColor = pageBackground,
         topBar = {
             TopAppBar(
                 title = stringResource(page.titleRes),
-                subtitle = stringResource(page.subtitleRes),
             )
         },
         bottomBar = {
@@ -209,6 +222,12 @@ private fun BoostScreen() {
             BoostPage.HOME -> HomePage(
                 padding = padding,
                 status = status,
+                selected = selected,
+                versionName = ownVersionName,
+                versionCode = ownVersionCode,
+            )
+            BoostPage.TIERS -> TiersPage(
+                padding = padding,
                 tier = tier,
                 selected = selected,
                 onTierChange = { id ->
@@ -259,14 +278,30 @@ private fun ScrollablePage(
 private fun HomePage(
     padding: PaddingValues,
     status: TelegramStatus,
+    selected: BoostTier,
+    versionName: String,
+    versionCode: Long,
+) {
+    ScrollablePage(padding) {
+        HeroCard(status)
+        HomeStats(selected)
+        HomeInfoCard(
+            status = status,
+            selected = selected,
+            versionName = versionName,
+            versionCode = versionCode,
+        )
+    }
+}
+
+@Composable
+private fun TiersPage(
+    padding: PaddingValues,
     tier: Int,
     selected: BoostTier,
     onTierChange: (Int) -> Unit,
 ) {
     ScrollablePage(padding) {
-        StatusCard(status)
-
-        SmallTitle(stringResource(R.string.section_speed_tier))
         Card(
             modifier = Modifier
                 .fillMaxWidth()
@@ -380,76 +415,174 @@ private fun AboutPage(
 }
 
 @Composable
-private fun StatusCard(status: TelegramStatus) {
-    val badgeText = when {
-        status.versionName == null -> stringResource(R.string.status_badge_not_found)
-        status.verified -> stringResource(R.string.status_badge_verified)
-        else -> stringResource(R.string.status_badge_untested)
+private fun HeroCard(status: TelegramStatus) {
+    val dark = isSystemInDarkTheme()
+    val heroBg = if (dark) Color(0xFF1E3A29) else Color(0xFFDFF6E4)
+    val heroText = if (dark) Color(0xFFEAF7ED) else Color(0xFF101511)
+    val heroSub = if (dark) Color(0xFFB8D6C0) else Color(0xFF5D6B61)
+    val checkColor = Color(0xFF36C65A)
+    val badgeColor = Color(0xFF36B95A)
+    val statusTitle: String
+    val statusSubtitle: String
+    when {
+        status.versionName == null -> {
+            statusTitle = stringResource(R.string.hero_status_not_found)
+            statusSubtitle = stringResource(
+                R.string.hero_subtitle_install,
+                TelegramSupport.VERSION_NAME,
+            )
+        }
+        status.verified -> {
+            statusTitle = stringResource(R.string.hero_status_ready)
+            statusSubtitle = stringResource(
+                R.string.hero_subtitle_telegram,
+                status.versionName,
+                status.versionCode ?: 0L,
+            )
+        }
+        else -> {
+            statusTitle = stringResource(R.string.hero_status_untested)
+            statusSubtitle = stringResource(
+                R.string.hero_subtitle_telegram,
+                status.versionName,
+                status.versionCode ?: 0L,
+            )
+        }
     }
-    val badgeColor = when {
-        status.versionName == null -> MiuixTheme.colorScheme.onSurfaceVariantSummary
-        status.verified -> MiuixTheme.colorScheme.primary
-        else -> MiuixTheme.colorScheme.error
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp, vertical = 8.dp)
+            .clip(RoundedCornerShape(26.dp))
+            .background(heroBg)
+            .height(188.dp),
+    ) {
+        Icon(
+            ImageVector.vectorResource(R.drawable.ic_check_circle),
+            null,
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .offset(x = 28.dp, y = 28.dp)
+                .size(150.dp),
+            tint = if (status.verified) checkColor else checkColor.copy(alpha = 0.45f),
+        )
+        Text(
+            text = stringResource(R.string.hero_badge),
+            style = MiuixTheme.textStyles.footnote1.copy(fontWeight = FontWeight.SemiBold),
+            color = Color.White,
+            modifier = Modifier
+                .align(Alignment.TopStart)
+                .padding(18.dp)
+                .background(badgeColor, RoundedCornerShape(8.dp))
+                .padding(horizontal = 10.dp, vertical = 4.dp),
+        )
+        Column(
+            modifier = Modifier
+                .align(Alignment.BottomStart)
+                .padding(20.dp),
+        ) {
+            Text(
+                text = statusTitle,
+                style = MiuixTheme.textStyles.title1,
+                color = heroText,
+            )
+            Spacer(Modifier.height(4.dp))
+            Text(
+                text = statusSubtitle,
+                style = MiuixTheme.textStyles.body2,
+                color = heroSub,
+            )
+        }
     }
+}
+
+@Composable
+private fun HomeStats(spec: BoostTier) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp, vertical = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        StatCard(
+            value = stringResource(R.string.value_request_count, spec.maxRequests),
+            label = stringResource(R.string.home_stat_requests),
+            modifier = Modifier.weight(1f),
+        )
+        StatCard(
+            value = stringResource(R.string.value_window_mib, spec.windowMiB),
+            label = stringResource(R.string.home_stat_window),
+            modifier = Modifier.weight(1f),
+        )
+    }
+}
+
+@Composable
+private fun StatCard(value: String, label: String, modifier: Modifier = Modifier) {
+    Card(
+        modifier = modifier,
+        insideMargin = PaddingValues(horizontal = 18.dp, vertical = 16.dp),
+    ) {
+        Text(
+            text = value,
+            style = MiuixTheme.textStyles.title1,
+        )
+        Spacer(Modifier.height(2.dp))
+        Text(
+            text = label,
+            style = MiuixTheme.textStyles.body2,
+            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+        )
+    }
+}
+
+@Composable
+private fun HomeInfoCard(
+    status: TelegramStatus,
+    selected: BoostTier,
+    versionName: String,
+    versionCode: Long,
+) {
+    val telegramVersion = if (status.versionName == null) {
+        stringResource(R.string.home_info_not_found)
+    } else {
+        stringResource(
+            R.string.about_version_value,
+            status.versionName,
+            status.versionCode ?: 0L,
+        )
+    }
+    val tierName = stringResource(selected.titleRes)
     Card(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 12.dp, vertical = 8.dp),
-        insideMargin = PaddingValues(horizontal = 20.dp, vertical = 16.dp),
+        insideMargin = PaddingValues(0.dp),
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.Top,
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = if (status.versionName == null) {
-                        stringResource(R.string.status_not_found)
-                    } else {
-                        stringResource(
-                            R.string.status_telegram_version,
-                            status.versionName,
-                            status.versionCode ?: 0L,
-                        )
-                    },
-                    style = MiuixTheme.textStyles.title2,
-                )
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    text = when {
-                        status.versionName == null ->
-                            stringResource(
-                                R.string.status_install_first,
-                                TelegramSupport.VERSION_NAME,
-                            )
-                        status.verified ->
-                            stringResource(
-                                R.string.status_version_matched,
-                                TelegramSupport.VERIFIED_VERSION_NAME,
-                            )
-                        else -> stringResource(R.string.status_version_unsupported)
-                    },
-                    style = MiuixTheme.textStyles.body2,
-                    color = if (status.verified) {
-                        MiuixTheme.colorScheme.primary
-                    } else {
-                        MiuixTheme.colorScheme.onSurfaceVariantSummary
-                    },
-                )
-            }
-            Spacer(Modifier.width(8.dp))
-            Text(
-                text = badgeText,
-                style = MiuixTheme.textStyles.footnote1,
-                color = badgeColor,
-                modifier = Modifier
-                    .background(
-                        color = badgeColor.copy(alpha = 0.12f),
-                        shape = RoundedCornerShape(50),
-                    )
-                    .padding(horizontal = 10.dp, vertical = 4.dp),
-            )
-        }
+        InfoRow(
+            label = stringResource(R.string.home_info_module_version),
+            value = stringResource(R.string.about_version_value, versionName, versionCode),
+        )
+        HorizontalDivider(modifier = Modifier.padding(horizontal = 20.dp))
+        InfoRow(
+            label = stringResource(R.string.home_info_telegram_version),
+            value = telegramVersion,
+        )
+        HorizontalDivider(modifier = Modifier.padding(horizontal = 20.dp))
+        InfoRow(
+            label = stringResource(R.string.home_info_tier),
+            value = stringResource(R.string.tier_title, selected.id + 1, tierName),
+        )
+        HorizontalDivider(modifier = Modifier.padding(horizontal = 20.dp))
+        InfoRow(
+            label = stringResource(R.string.param_chunk_size),
+            value = stringResource(R.string.value_kb, selected.chunkKb),
+        )
+        HorizontalDivider(modifier = Modifier.padding(horizontal = 20.dp))
+        InfoRow(
+            label = stringResource(R.string.param_large_window),
+            value = stringResource(R.string.value_window_mib, selected.windowMiB),
+        )
     }
 }
 
@@ -669,22 +802,24 @@ private fun InfoRow(
     }
     Row(
         modifier = rowModifier.padding(horizontal = 20.dp, vertical = 14.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
             text = label,
-            style = MiuixTheme.textStyles.body2,
-            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+            style = MiuixTheme.textStyles.body1.copy(fontWeight = FontWeight.SemiBold),
+            color = MiuixTheme.colorScheme.onSurface,
         )
+        Spacer(Modifier.width(16.dp))
         Text(
             text = value,
-            style = MiuixTheme.textStyles.body1,
+            style = MiuixTheme.textStyles.body2,
             color = if (valueIsLink) {
                 MiuixTheme.colorScheme.primary
             } else {
                 MiuixTheme.colorScheme.onSurfaceVariantSummary
             },
+            textAlign = TextAlign.End,
+            modifier = Modifier.weight(1f),
         )
     }
 }
