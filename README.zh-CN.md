@@ -41,11 +41,11 @@
 
 ## 界面
 
-Android 16（API 36）x86_64 模拟器实测截图（英文界面）：
-
-| 第 1 挡（默认） | 第 3 挡（切换后） |
-| --- | --- |
-| <img src="docs/ui-tier1.png" width="300" alt="Miuix 界面：Tier 1" /> | <img src="docs/ui-tier3.png" width="300" alt="Miuix 界面：Tier 3" /> |
+<p align="center">
+  <img src="docs/ui-tier1.png" width="320" alt="Miuix 界面：Tier 1 · Balanced" />
+  <br>
+  <sub>默认界面 · Tier 1 · Balanced · 英文 · Android 16（API 36）模拟器</sub>
+</p>
 
 ## 三挡参数
 
@@ -212,7 +212,7 @@ python3 tools/verify_targets.py [path/to/Telegram.apk] [--module module.apk]
 ├── docs/
 │   ├── ANALYSIS.md / ANALYSIS.zh-CN.md
 │   ├── codex-review-round*.txt
-│   └── ui-tier1.png, ui-tier3.png      # Miuix 界面截图（英文）
+│   └── ui-tier1.png                    # Miuix 界面截图（英文）
 ├── tools/verify_targets.py             # 目标 DEX 布局与模块 APK 校验
 ├── dist/TelegramBoost-v1.1.0.apk       # 已构建的 release APK
 ├── LICENSE                             # GPL-3.0-or-later
