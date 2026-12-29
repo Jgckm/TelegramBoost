@@ -1,7 +1,10 @@
 package dev.jgckm.telegramboost.ui
 
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -19,6 +22,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -32,6 +36,12 @@ import dev.jgckm.telegramboost.BoostTier
 import dev.jgckm.telegramboost.BoostTiers
 import dev.jgckm.telegramboost.R
 import dev.jgckm.telegramboost.TelegramSupport
+import dev.jgckm.telegramboost.UpdateChecker
+import dev.jgckm.telegramboost.UpdateInfo
+import dev.jgckm.telegramboost.UpdateResult
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.SmallTitle
@@ -45,8 +55,16 @@ import top.yukonga.miuix.kmp.theme.lightColorScheme
 private data class TelegramStatus(
     val versionName: String?,
     val versionCode: Long?,
-    val supported: Boolean,
+    val verified: Boolean,
 )
+
+private sealed interface UpdateUiState {
+    data object Idle : UpdateUiState
+    data object Checking : UpdateUiState
+    data object UpToDate : UpdateUiState
+    data class Available(val info: UpdateInfo) : UpdateUiState
+    data class Failed(val message: String) : UpdateUiState
+}
 
 @Composable
 fun BoostApp() {
@@ -59,8 +77,11 @@ fun BoostApp() {
 @Composable
 private fun BoostScreen() {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     var tier by remember { mutableIntStateOf(BoostPrefs.getTier(context)) }
     var status by remember { mutableStateOf(telegramStatus(context)) }
+    val (ownVersionName, ownVersionCode) = remember { UpdateChecker.currentVersion(context) }
+    var updateState by remember { mutableStateOf<UpdateUiState>(UpdateUiState.Idle) }
     val selected = BoostTiers.byId(tier)
 
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
@@ -109,6 +130,29 @@ private fun BoostScreen() {
             SmallTitle(stringResource(R.string.section_current_settings))
             ParameterCard(selected)
 
+            SmallTitle(stringResource(R.string.section_updates))
+            UpdateCard(
+                currentVersionName = ownVersionName,
+                currentVersionCode = ownVersionCode,
+                state = updateState,
+                onCheck = {
+                    if (updateState != UpdateUiState.Checking) {
+                        updateState = UpdateUiState.Checking
+                        scope.launch {
+                            val result = withContext(Dispatchers.IO) {
+                                UpdateChecker.check(context)
+                            }
+                            updateState = when (result) {
+                                is UpdateResult.UpToDate -> UpdateUiState.UpToDate
+                                is UpdateResult.Available -> UpdateUiState.Available(result.info)
+                                is UpdateResult.Failed -> UpdateUiState.Failed(result.message)
+                            }
+                        }
+                    }
+                },
+                onDownload = { url -> openUrl(context, url) },
+            )
+
             Text(
                 text = stringResource(R.string.footnote_changes),
                 modifier = Modifier.padding(horizontal = 28.dp, vertical = 12.dp),
@@ -152,18 +196,16 @@ private fun StatusCard(status: TelegramStatus) {
                     stringResource(
                         R.string.status_install_first,
                         TelegramSupport.VERSION_NAME,
-                        TelegramSupport.VERSION_CODE,
                     )
-                status.supported -> stringResource(R.string.status_version_matched)
-                else ->
+                status.verified ->
                     stringResource(
-                        R.string.status_version_unsupported,
-                        TelegramSupport.VERSION_NAME,
-                        TelegramSupport.VERSION_CODE,
+                        R.string.status_version_matched,
+                        TelegramSupport.VERIFIED_VERSION_NAME,
                     )
+                else -> stringResource(R.string.status_version_unsupported)
             },
             style = MiuixTheme.textStyles.body2,
-            color = if (status.supported) {
+            color = if (status.verified) {
                 MiuixTheme.colorScheme.primary
             } else {
                 MiuixTheme.colorScheme.onSurfaceVariantSummary
@@ -208,6 +250,92 @@ private fun ParameterCard(spec: BoostTier) {
 }
 
 @Composable
+private fun UpdateCard(
+    currentVersionName: String,
+    currentVersionCode: Long,
+    state: UpdateUiState,
+    onCheck: () -> Unit,
+    onDownload: (String) -> Unit,
+) {
+    val checking = state is UpdateUiState.Checking
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp),
+        insideMargin = PaddingValues(0.dp),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable(enabled = !checking) { onCheck() }
+                .padding(horizontal = 20.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(R.string.update_check_title),
+                    style = MiuixTheme.textStyles.title3,
+                )
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    text = when (state) {
+                        UpdateUiState.Idle -> stringResource(
+                            R.string.update_current_version,
+                            currentVersionName,
+                            currentVersionCode,
+                        )
+                        UpdateUiState.Checking -> stringResource(R.string.update_checking)
+                        UpdateUiState.UpToDate -> stringResource(R.string.update_up_to_date)
+                        is UpdateUiState.Available -> stringResource(
+                            R.string.update_available,
+                            state.info.versionName,
+                            state.info.versionCode,
+                        )
+                        is UpdateUiState.Failed -> stringResource(
+                            R.string.update_failed,
+                            state.message,
+                        )
+                    },
+                    style = MiuixTheme.textStyles.body2,
+                    color = if (state is UpdateUiState.Failed) {
+                        MiuixTheme.colorScheme.error
+                    } else {
+                        MiuixTheme.colorScheme.onSurfaceVariantSummary
+                    },
+                )
+            }
+            Text(
+                text = "›",
+                style = MiuixTheme.textStyles.title2,
+                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+            )
+        }
+        if (state is UpdateUiState.Available) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { onDownload(state.info.apkUrl) }
+                    .padding(horizontal = 20.dp, vertical = 14.dp),
+            ) {
+                Text(
+                    text = stringResource(R.string.update_download),
+                    style = MiuixTheme.textStyles.title3,
+                    color = MiuixTheme.colorScheme.primary,
+                )
+                if (state.info.releaseNotes.isNotBlank()) {
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        text = stringResource(R.string.update_notes, state.info.releaseNotes),
+                        style = MiuixTheme.textStyles.body2,
+                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
 private fun ParameterRow(label: String, value: String) {
     Row(
         modifier = Modifier
@@ -229,14 +357,25 @@ private fun ParameterRow(label: String, value: String) {
 }
 
 private fun telegramStatus(context: Context): TelegramStatus {
-    return try {
-        val info = context.packageManager.getPackageInfo(TelegramSupport.PACKAGE, 0)
-        TelegramStatus(
-            versionName = info.versionName,
-            versionCode = TelegramSupport.versionCode(info),
-            supported = TelegramSupport.isSupported(info),
+    for (pkg in TelegramSupport.PACKAGES) {
+        try {
+            val info = context.packageManager.getPackageInfo(pkg, 0)
+            return TelegramStatus(
+                versionName = info.versionName,
+                versionCode = TelegramSupport.versionCode(info),
+                verified = TelegramSupport.isVerifiedVersion(info),
+            )
+        } catch (_: PackageManager.NameNotFoundException) {
+            // Try the next Telegram package.
+        }
+    }
+    return TelegramStatus(null, null, false)
+}
+
+private fun openUrl(context: Context, url: String) {
+    runCatching {
+        context.startActivity(
+            Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
         )
-    } catch (_: PackageManager.NameNotFoundException) {
-        TelegramStatus(null, null, false)
     }
 }

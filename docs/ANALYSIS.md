@@ -15,6 +15,17 @@ This document records how REA (JADX provider) was used to locate Telegram's clie
 | minSdk / targetSdk | 32 / 36 |
 | Form | Android App Bundle base split (`requiredSplitTypes=base__abi,base__density`); complete DEX files, no ABI/density splits or `.so` |
 
+### Supported Builds
+
+Both official Telegram 13.4.6 builds keep the same `FileLoadOperation` field and method layout, but R8 renames the class differently:
+
+| Build | Package | versionCode | `FileLoadOperation` class | Sample SHA-256 |
+| --- | --- | --- | --- | --- |
+| Play | `org.telegram.messenger` | 74211 | `j74` (`Lj74;`) | `7c2e315dd71ca44bd17e32badb36fd21ae3d14d8e531c6c9e716b74e257dcdca` |
+| Website | `org.telegram.messenger.web` | 74219 | `l74` (`Ll74;`) | `aea96bd8cbd9149009215cace1f98665e52b7d46967ca2e1a29e57967a241520` |
+
+The website APK is the official download at `https://telegram.org/dl/android/apk`; it is a full APK with native libraries, while the Play sample above is a base split. In the website build, `j74` exists but is an unrelated two-field class; `TL_upload_getFile` is referenced by `l74` instead. `TelegramHook.kt` tries both class candidates and validates the field/method layout at runtime, so there is no hard `versionName`/`versionCode` lock.
+
 ## Reproduction Environment
 
 ```bash
@@ -155,11 +166,12 @@ The local `.rea/` directory retains the full Evidence bundles (`pkg-summary.json
 1. Use `rea search-android-classes` / grep for `TL_upload_getFile` to find the new `upload.getFile` request construction site and locate the new `FileLoadOperation` equivalent.
 2. Find the two branches of `UserConfig.isPremium()` (previously `a6c.h(account).p()`): `2 / 2 << 20` and `8 / 16 << 20`. That identifies `updateDownloadByteBudget`.
 3. Typical fields: `useDownloadByteBudget` (boolean), `downloadConnectionsCount` (byte), `currentMaxDownloadRequests` (int), `currentDownloadChunkSize` (int), `downloadChunkSizeBig` (int), `maxDownloadRequests/Big` (byte).
-4. Update the class name, version guard, and field names in `app/src/main/java/dev/jgckm/telegramboost/TelegramHook.kt`, confirm the signatures with `rea inspect-android-method`, then rebuild.
+4. Update the class-name candidate list and field/method names in `app/src/main/java/dev/jgckm/telegramboost/TelegramHook.kt`, confirm the signatures with `rea inspect-android-method`, then rebuild. The runtime check is layout-based; an unknown layout stays passive.
 5. If `ConnectionsManager.init` still has `userPremium` at the same position, keep forcing the native scheduler to use the Premium budget. If the signature changes, `findMethodExactIfExists` returns null and the hook degrades automatically (no hook installed).
 
 ## Known Boundaries
 
 - The base split has no `.so`, so the hook runtime cannot be installed/verified standalone on a device or emulator. Static target signature checks and APK validation were completed.
+- The hook candidates are currently `j74` (Play 13.4.6) and `l74` (website 13.4.6). Other Telegram versions are untested; obfuscation usually changes between releases, so a new version may stay passive until a new candidate is added.
 - The native `DownloadRequestBudget` conclusion comes from upstream C++ source and the Java interface correspondence. If the real device's 13.4.6 native library differs, the hooks still remove the Java-layer limit through the Java fields (in the worst case, small files on Tier 1 fall back to the original free budget).
 - Server-side per-account / per-DC throttling is outside what a client Hook can change.

@@ -6,9 +6,9 @@
     <string name="ui_subtitle">Telegram 客户端下载加速</string>
     <string name="status_not_found">未检测到 Telegram</string>
     <string name="status_telegram_version">Telegram v%1$s (%2$d)</string>
-    <string name="status_install_first">请先安装 Telegram Android v%1$s (%2$d)</string>
-    <string name="status_version_matched">版本匹配 · 模块可生效</string>
-    <string name="status_version_unsupported">仅支持 v%1$s (%2$d)，当前版本不会启用 Hook</string>
+    <string name="status_install_first">请先安装 Telegram Android v%1$s</string>
+    <string name="status_version_matched">已验证 %1$s 版本 · 模块可生效</string>
+    <string name="status_version_unsupported">未验证的 Telegram 版本 · 仅在找到预期混淆布局时生效</string>
 
     <string name="section_speed_tier">限速挡位</string>
     <string name="tier_title">第 %1$d 挡 · %2$s</string>
@@ -36,4 +36,14 @@
 
     <string name="footnote_changes">切换后对新的下载任务立即生效；正在进行的下载可能暂停后继续才会采用新参数。已知大小的小文件使用会员级 16 MiB 字节预算，大文件按所选挡位使用计数调度。</string>
     <string name="footnote_scope">本模块只解除 Telegram 客户端自身的并发与预算限制，不改变服务端对账号的限速策略。使用前请在 LSPosed 中启用模块，并把作用域勾选为 Telegram。</string>
+
+    <string name="section_updates">更新</string>
+    <string name="update_check_title">检查更新</string>
+    <string name="update_current_version">当前版本：%1$s (%2$d)</string>
+    <string name="update_checking">正在检查更新…</string>
+    <string name="update_up_to_date">已是最新版本。</string>
+    <string name="update_available">发现新版本 %1$s（%2$d）。</string>
+    <string name="update_failed">检查失败：%1$s</string>
+    <string name="update_download">下载更新</string>
+    <string name="update_notes">更新内容：%1$s</string>
 </resources>

@@ -4,8 +4,8 @@
 
 <p align="center">
   <a href="LICENSE"><img alt="License: GPL-3.0-or-later" src="https://img.shields.io/badge/License-GPLv3-blue?style=flat-square"></a>
-  <a href="dist/TelegramBoost-v1.1.0.apk"><img alt="Version: 1.1.0" src="https://img.shields.io/badge/Version-1.1.0-orange?style=flat-square"></a>
-  <img alt="Telegram 13.4.6 (74211)" src="https://img.shields.io/badge/Telegram-13.4.6%20(74211)-26A5E4?style=flat-square&amp;logo=telegram&amp;logoColor=white">
+  <a href="dist/TelegramBoost-v1.2.0.apk"><img alt="Version: 1.1.0" src="https://img.shields.io/badge/Version-1.2.0-orange?style=flat-square"></a>
+  <img alt="Telegram 13.4.6" src="https://img.shields.io/badge/Telegram-13.4.6-26A5E4?style=flat-square&amp;logo=telegram&amp;logoColor=white">
   <img alt="Android 12L+" src="https://img.shields.io/badge/Android-12L%2B-3DDC84?style=flat-square&amp;logo=android&amp;logoColor=white">
   <img alt="LSPosed module" src="https://img.shields.io/badge/LSPosed-module-FF6B6B?style=flat-square">
   <img alt="Status: real-device verified" src="https://img.shields.io/badge/Status-real--device%20verified-success?style=flat-square">
@@ -25,7 +25,7 @@
   <a href="#verification">Verification</a>
 </p>
 
-**TelegramBoost** is an LSPosed/Xposed module for **Telegram Android 13.4.6 (versionCode 74211)**. It removes Telegram's client-side download throttling and exposes **three runtime-selectable speed tiers** through a Miuix UI built with Compose Multiplatform.
+**TelegramBoost** is an LSPosed/Xposed module for **Telegram Android 13.4.6** (Play build 74211 and website build 74219). It removes Telegram's client-side download throttling and exposes **three runtime-selectable speed tiers** through a Miuix UI built with Compose Multiplatform.
 
 > [!IMPORTANT]
 > **Scope:** TelegramBoost only changes Telegram's client-side connection pool, byte budget, and in-flight request limits. It does not modify the Telegram APK and does not change server-side account throttling.
@@ -36,8 +36,9 @@
 - **Client-side limit removal** — raises the free download path from 2 connections / 2 MiB to 8 connections with 16–64 MiB windows.
 - **Miuix settings UI** — HyperOS-style interface built with Compose Multiplatform.
 - **Localized UI** — English (default) and Simplified Chinese via Android string resources and `android:localeConfig`; follows the system or per-app language.
+- **In-app update check** — checks the project's `update.json` over HTTPS, compares `versionCode`, and offers the new APK download.
 - **LSPosed `XSharedPreferences` transport** — no exported `ContentProvider`, no world-readable files, and no Android 11+ package-visibility dependency.
-- **Strict target guard** — verifies the obfuscated class layout and the exact Telegram `versionName` + `versionCode`; stays passive on mismatch.
+- **Runtime layout guard** — validates the obfuscated `FileLoadOperation` fields/methods and supports both Play (`j74`) and website (`l74`) 13.4.6 builds. There is no hard `versionName`/`versionCode` lock; if no known layout matches, hooks stay inactive.
 - **Reversible** — does not write to Telegram's data directory; disable the scope or uninstall the module to roll back.
 
 ## Screenshots
@@ -65,19 +66,19 @@
 ## Installation
 
 > [!TIP]
-> **Download:** [TelegramBoost-v1.1.0.apk](dist/TelegramBoost-v1.1.0.apk)  
-> **SHA-256:** `7ef718602891b71aa711ca2b8c43ced5789b72d0ebce9d6dfeaffae84db96c73`
+> **Download:** [TelegramBoost-v1.2.0.apk](dist/TelegramBoost-v1.2.0.apk)  
+> **SHA-256:** `ca685866ef725bce5be8a3ec8502e289d34ad752d61d408a516ab067fe5f80fa`
 
 **Requirements**
 
 - Android 12L or newer (Telegram 13.4.6 has `minSdk 32`).
 - [LSPosed](https://github.com/LSPosed/LSPosed) (or a compatible Xposed framework).
-- **Telegram Android 13.4.6 (versionCode 74211)** installed as `org.telegram.messenger`.
+- **Telegram Android 13.4.6** — Play build (`org.telegram.messenger`, 74211) or website build (`org.telegram.messenger.web`, 74219). Other Telegram versions are untested; hooks are installed only when the expected layout is found.
 
 **Steps**
 
-1. Install `dist/TelegramBoost-v1.1.0.apk`, or build a debug APK with `./gradlew :app:assembleDebug`.
-2. Open **LSPosed Manager → Modules**, enable **TelegramBoost**, and check **Telegram** (`org.telegram.messenger`) in its scope.
+1. Install `dist/TelegramBoost-v1.2.0.apk`, or build a debug APK with `./gradlew :app:assembleDebug`.
+2. Open **LSPosed Manager → Modules**, enable **TelegramBoost**, and check **Telegram** (`org.telegram.messenger` or `org.telegram.messenger.web`) in its scope.
 3. Force stop Telegram and reopen it. A reboot is recommended after enabling the scope for the first time.
 4. Open **TelegramBoost** and select **Tier 1**, **Tier 2**, or **Tier 3**.
 5. Download a file larger than 10 MB in Telegram. Tier changes apply to new tasks; pause and resume active downloads to apply new parameters.
@@ -93,19 +94,19 @@ adb logcat | grep -E 'TG Boost|Xposed|LSPosed'
 Expected startup logs:
 
 ```text
-[TG Boost] installed: nativeScheduler=true fileLoadOperation=true
+[TG Boost] installed for org.telegram.messenger: fileLoadOperation=j74 nativeScheduler=true
 [TG Boost] native download scheduler marked as premium
 ```
 
-`version mismatch` or `unsupported Telegram build` means the installed Telegram is not 13.4.6 (74211), or the obfuscated layout has changed.
+The website build logs `org.telegram.messenger.web` and `fileLoadOperation=l74`. `unsupported Telegram layout ...` means no known `FileLoadOperation` candidate matched; the obfuscated layout has likely changed and needs retargeting.
 
 </details>
 
 ## How It Works
 
-TelegramBoost was built from a REA/JADX analysis of `Telegram - v13.4.6.apk` (SHA-256 `7c2e315dd71ca44bd17e32badb36fd21ae3d14d8e531c6c9e716b74e257dcdca`). The sample is an Android App Bundle base split with complete `classes*.dex` files but no ABI/density splits or `.so` libraries; the DEX is enough to locate the Java layer.
+TelegramBoost was built from a REA/JADX analysis of `Telegram - v13.4.6.apk` (Play build, SHA-256 `7c2e315dd71ca44bd17e32badb36fd21ae3d14d8e531c6c9e716b74e257dcdca`) and the official website build (`org.telegram.messenger.web`, 74219, SHA-256 `aea96bd8cbd9149009215cace1f98665e52b7d46967ca2e1a29e57967a241520`). The Play sample is an Android App Bundle base split with complete `classes*.dex` files but no ABI/density splits or `.so` libraries; the DEX is enough to locate the Java layer.
 
-The obfuscated class appears as `defpackage.j74` in JADX, but its actual DEX name is the default-package class **`j74`** (descriptor `Lj74;`). Full evidence and a retargeting guide are in [docs/ANALYSIS.md](docs/ANALYSIS.md).
+The obfuscated class appears as `defpackage.j74` in JADX, but its actual DEX name is the default-package class **`j74`** (descriptor `Lj74;`) in the Play build; the website build uses **`l74`** (descriptor `Ll74;`). Both classes share the same field and method layout. Full evidence and a retargeting guide are in [docs/ANALYSIS.md](docs/ANALYSIS.md).
 
 <details>
 <summary><b>Hook targets (Telegram 13.4.6)</b></summary>
@@ -113,13 +114,17 @@ The obfuscated class appears as `defpackage.j74` in JADX, but its actual DEX nam
 | Target | Action |
 | --- | --- |
 | `ConnectionsManager.init(...)` | Set `args[14]` (`userPremium`) to `true` before the call, so the native scheduler uses the Premium download budget/count limits. Java-side premium checks remain untouched. |
-| `j74.r()` (after) | Write tier-specific `n` (`downloadChunkSizeBig`), `q` (`maxCdnParts`), and `o`/`p` (`maxDownloadRequests` / `maxDownloadRequestsBig`) for regular downloads. Story, stream, forced-small-chunk, preload-video, and `preload_prefix_size` paths are left alone. The connection-pool width `g` is not changed here because special-operation flags are not yet assigned in the constructor. |
-| `j74.q()` (after) | Filter special operations, then set `g=8` for regular downloads (including unknown-size and non-byte-budget files). When `f` (`useDownloadByteBudget`) is true: for small chunks (`j0 < 512 KiB`), keep `f=true` and set `k0 = 16 MiB / j0`; for large files, set `f=false` and `k0` to the tier's 32/64 request limit. |
-| Version/layout guard | Verify the field layout with `XposedHelpers.findField` and the package with `PackageInfo` (`13.4.6` / `74211`). On mismatch, only log and stay passive. |
+| `j74.r()` / `l74.r()` (after) | Write tier-specific `n` (`downloadChunkSizeBig`), `q` (`maxCdnParts`), and `o`/`p` (`maxDownloadRequests` / `maxDownloadRequestsBig`) for regular downloads. Story, stream, forced-small-chunk, preload-video, and `preload_prefix_size` paths are left alone. The connection-pool width `g` is not changed here because special-operation flags are not yet assigned in the constructor. |
+| `j74.q()` / `l74.q()` (after) | Filter special operations, then set `g=8` for regular downloads (including unknown-size and non-byte-budget files). When `f` (`useDownloadByteBudget`) is true: for small chunks (`j0 < 512 KiB`), keep `f=true` and set `k0 = 16 MiB / j0`; for large files, set `f=false` and `k0` to the tier's 32/64 request limit. |
+| Runtime layout guard | Try the known class candidates (`j74`, `l74`), verify field types and `q()`/`r()` descriptors with `XposedHelpers.findField` / `findMethodExactIfExists`. On mismatch, only log and stay passive; there is no hard versionName/versionCode check. |
 
 </details>
 
 **Settings transport:** the tier is read inside the Telegram process with `XSharedPreferences("dev.jgckm.telegramboost", "boost_settings")`. The early-build `ContentProvider` was removed after Android 11+ package visibility was found to block provider resolution from Telegram.
+
+## Update Checking
+
+The **Check for updates** card in the app fetches [update.json](update.json) from the `main` branch over HTTPS, compares its `versionCode` with the installed app, and — when a newer version exists — shows the release notes and opens `apkUrl` for the APK download. Releases are published manually by bumping the app version, rebuilding the APK under `dist/`, and editing `update.json`; no CI release automation is used.
 
 ## Build
 
@@ -150,24 +155,24 @@ export ANDROID_HOME=/path/to/android-sdk
 | Check | Result |
 | --- | --- |
 | Build & lint | ✅ `assembleDebug`, `assembleRelease`, `lintDebug` |
-| Target layout | ✅ `python3 tools/verify_targets.py` → `PASS` |
+| Target layout | ✅ `python3 tools/verify_targets.py` → `PASS` (Play and website builds) |
 | APK metadata | ✅ Xposed metadata, `xposed_init`, v2 signature |
-| Emulator (Android 16) | ✅ English / zh-CN UI, tier switch, prefs write, resume refresh |
+| Emulator (Android 16) | ✅ English / zh-CN UI, update check, tier switch, prefs write, resume refresh |
 | Physical-device LSPosed | ✅ Verified working on a real device |
 
 ```bash
 python3 tools/verify_targets.py [path/to/Telegram.apk] [--module module.apk]
 ```
 
-Without arguments the script uses `./Telegram - v13.4.6.apk` and `app/build/outputs/apk/release/app-release.apk`. It validates the target SHA-256, the `j74` field types (including `q`), the `q()`/`r()` descriptors, the `ConnectionsManager.init` descriptor, the module `xposed_init`, and the hook constants in the module DEX.
+Without arguments the script uses `./Telegram - v13.4.6.apk` and `app/build/outputs/apk/release/app-release.apk`. It identifies the Play or website build by SHA-256 and validates the corresponding `j74`/`l74` field types (including `q`), the `q()`/`r()` descriptors, the `ConnectionsManager.init` descriptor, the module `xposed_init`, and the hook constants in the module DEX.
 
 <details>
 <summary><b>Detailed verification notes</b></summary>
 
-- REA confirms `j74.q()`/`j74.r()` are `()V`; `ConnectionsManager.init` is `(III` + 9 `String` + `IJZZ)V`; DEX field types are `f:Z, g:B, k0:I, j0:I, j:Z, r0:Z, e:Z, y:Z, n:I, o:B, p:B, q:I, J:I`.
-- Emulator: APK installs, `MainActivity` launches, and the English Miuix UI renders. `adb shell cmd locale set-app-locales dev.jgckm.telegramboost --user 0 --locales zh-CN` switches every string to Simplified Chinese. Selecting Tier 3 writes `<int name="tier" value="2" />` to `shared_prefs/boost_settings.xml`. Installing/removing a fake Telegram package and returning to the app refreshes the status card on resume.
+- REA confirms `j74.q()`/`j74.r()` (Play) and `l74.q()`/`l74.r()` (website) are `()V`; `ConnectionsManager.init` is `(III` + 9 `String` + `IJZZ)V`; DEX field types are `f:Z, g:B, k0:I, j0:I, j:Z, r0:Z, e:Z, y:Z, n:I, o:B, p:B, q:I, J:I`. `tools/verify_targets.py` passes for both builds.
+- Emulator: APK installs, `MainActivity` launches, and the English Miuix UI renders. `adb shell cmd locale set-app-locales dev.jgckm.telegramboost --user 0 --locales zh-CN` switches every string to Simplified Chinese. The update check fetches `update.json` and reports the expected status. Selecting Tier 3 writes `<int name="tier" value="2" />` to `shared_prefs/boost_settings.xml`. Installing/removing a fake Telegram package and returning to the app refreshes the status card on resume.
 - The provided Telegram APK is a base split without ABI/density splits; installing it fails with `INSTALL_FAILED_MISSING_SPLIT`, so LSPosed in-process runtime verification could not be performed in the emulator.
-- Real-device verification: confirmed working on a physical device with Telegram 13.4.6 (74211) and LSPosed (maintainer report). Quantitative speed benchmarks and saved logcat were not recorded.
+- Real-device verification: confirmed working on a physical device with the Telegram 13.4.6 Play build (74211) and LSPosed (maintainer report). Quantitative speed benchmarks and saved logcat were not recorded.
 - Still outside direct verification: server-side/account throttling and real network effects.
 - Codex review transcripts: [round 1](docs/codex-review-round1.txt), [round 2](docs/codex-review-round2.txt), [round 3](docs/codex-review-round3.txt). Across three rounds, 8 findings were fixed and 1 finding (chunk-size branch inversion) was verified as a false positive via DEX disassembly.
 
@@ -185,9 +190,9 @@ Without arguments the script uses `./Telegram - v13.4.6.apk` and `app/build/outp
 
 ## Version Control
 
-- Default branch: `main`; current release tag: `v1.1.0`.
-- Versioning: `versionCode` increases monotonically on every release (`1` for v1.0.0, `2` for v1.1.0); `versionName` follows Semantic Versioning.
-- Tracked: source, Gradle wrapper, `app/libs/api-82.jar`, documentation, verification script, `dist/TelegramBoost-v1.1.0.apk` and its `.sha256`.
+- Default branch: `main`; current release tag: `v1.2.0`.
+- Versioning: `versionCode` increases monotonically on every release (`1` for v1.0.0, `2` for v1.1.0, `3` for v1.2.0); `versionName` follows Semantic Versioning.
+- Tracked: source, Gradle wrapper, `app/libs/api-82.jar`, documentation, verification script, `update.json`, `dist/TelegramBoost-v1.2.0.apk` and its `.sha256`.
 - Ignored: `build/`, `app/build/`, `.gradle/`, `.kotlin/`, `local.properties`, `.rea/`, and the user-supplied `Telegram - v13.4.6.apk` sample.
 
 <details>
@@ -207,7 +212,8 @@ Without arguments the script uses `./Telegram - v13.4.6.apk` and `app/build/outp
 │       │   ├── BoostTiers.kt           # Tier definitions (string resource IDs)
 │       │   ├── BoostPrefs.kt           # SharedPreferences storage
 │       │   ├── RemoteSettings.kt       # Hook-side XSharedPreferences cache
-│       │   ├── TelegramSupport.kt      # Package/version validation
+│       │   ├── UpdateChecker.kt        # In-app GitHub update check (update.json)
+│       │   ├── TelegramSupport.kt      # Telegram package list / version display
 │       │   ├── SpeedBoostModule.kt     # xposed_init entry
 │       │   └── TelegramHook.kt         # Target class/method hooks
 │       └── res/                        # Theme, icon, xposedscope, strings (en / zh-rCN)
@@ -216,7 +222,8 @@ Without arguments the script uses `./Telegram - v13.4.6.apk` and `app/build/outp
 │   ├── codex-review-round*.txt
 │   └── ui-tier1.png                    # Miuix UI screenshot (English)
 ├── tools/verify_targets.py             # Target DEX layout + module APK check
-├── dist/TelegramBoost-v1.1.0.apk       # Built release APK
+├── update.json                         # Manual update manifest (no CI)
+├── dist/TelegramBoost-v1.2.0.apk       # Built release APK
 ├── LICENSE                             # GPL-3.0-or-later
 ├── DISCLAIMER.md / DISCLAIMER.zh-CN.md
 ├── THIRD_PARTY_NOTICES.md / THIRD_PARTY_NOTICES.zh-CN.md
@@ -241,7 +248,7 @@ Without arguments the script uses `./Telegram - v13.4.6.apk` and `app/build/outp
 > [!WARNING]
 > Tiers 2 and 3 use 64 concurrent download requests; memory and battery usage are higher than Tier 1. Drop to Tier 1 if you see `FLOOD_WAIT`, failed downloads, or excessive heat.
 
-- The hooks are pinned to the `13.4.6 (74211)` obfuscated names. After a Telegram update, re-analyze the target with REA and update the mapping (see [docs/ANALYSIS.md](docs/ANALYSIS.md)).
+- The hooks support the Telegram 13.4.6 Play (`j74`) and website (`l74`) builds. Other Telegram versions are untested; after an update, re-analyze the target with REA and update the candidate mapping if needed (see [docs/ANALYSIS.md](docs/ANALYSIS.md)).
 - Server-side throttling (free account, network egress, source datacenter) cannot be changed by a client Hook; the module removes the client's self-imposed 2-connection / 2 MiB cap.
 
 ## Acknowledgements

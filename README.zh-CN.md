@@ -4,8 +4,8 @@
 
 <p align="center">
   <a href="LICENSE"><img alt="License: GPL-3.0-or-later" src="https://img.shields.io/badge/License-GPLv3-blue?style=flat-square"></a>
-  <a href="dist/TelegramBoost-v1.1.0.apk"><img alt="Version: 1.1.0" src="https://img.shields.io/badge/Version-1.1.0-orange?style=flat-square"></a>
-  <img alt="Telegram 13.4.6 (74211)" src="https://img.shields.io/badge/Telegram-13.4.6%20(74211)-26A5E4?style=flat-square&amp;logo=telegram&amp;logoColor=white">
+  <a href="dist/TelegramBoost-v1.2.0.apk"><img alt="Version: 1.1.0" src="https://img.shields.io/badge/Version-1.2.0-orange?style=flat-square"></a>
+  <img alt="Telegram 13.4.6" src="https://img.shields.io/badge/Telegram-13.4.6-26A5E4?style=flat-square&amp;logo=telegram&amp;logoColor=white">
   <img alt="Android 12L+" src="https://img.shields.io/badge/Android-12L%2B-3DDC84?style=flat-square&amp;logo=android&amp;logoColor=white">
   <img alt="LSPosed module" src="https://img.shields.io/badge/LSPosed-module-FF6B6B?style=flat-square">
   <img alt="Status: real-device verified" src="https://img.shields.io/badge/Status-real--device%20verified-success?style=flat-square">
@@ -25,7 +25,7 @@
   <a href="#验证">验证</a>
 </p>
 
-**TelegramBoost** 是面向 **Telegram Android 13.4.6（versionCode 74211）** 的 LSPosed / Xposed 模块。它解除 Telegram 客户端自身的下载限速，并通过基于 Compose Multiplatform 的 Miuix 界面提供 **三挡** 可调的速度挡位。
+**TelegramBoost** 是面向 **Telegram Android 13.4.6**（Play 构建 74211 与官网构建 74219）的 LSPosed / Xposed 模块。它解除 Telegram 客户端自身的下载限速，并通过基于 Compose Multiplatform 的 Miuix 界面提供 **三挡** 可调的速度挡位。
 
 > [!IMPORTANT]
 > **范围说明：** TelegramBoost 只修改 Telegram 客户端自身的连接池、字节预算和并发请求上限，不修改 Telegram APK，也不改变服务端按账号类型施加的限速策略。
@@ -36,8 +36,9 @@
 - **解除客户端限速** — 把免费下载路径从 2 连接 / 2 MiB 提升到 8 连接，并按挡位提供 16–64 MiB 并发窗口。
 - **Miuix 设置界面** — Compose Multiplatform 实现的 HyperOS 风格界面。
 - **界面国际化（i18n）** — 通过 Android 字符串资源与 `android:localeConfig` 支持英文（默认）和简体中文，跟随系统或应用级语言设置。
+- **应用内检查更新** — 通过 HTTPS 读取项目的 `update.json`，比较 `versionCode`，有新版本时提供 APK 下载入口。
 - **LSPosed `XSharedPreferences` 传输** — 无导出 `ContentProvider`、不依赖世界可读文件，也不受 Android 11+ 跨应用包可见性限制。
-- **严格目标守卫** — 校验混淆类字段布局以及 Telegram 的 `versionName` + `versionCode`；不匹配时保持被动。
+- **运行时布局守卫** — 校验混淆后的 `FileLoadOperation` 字段/方法，支持 Play（`j74`）与官网（`l74`）两个 13.4.6 构建；不再硬锁 `versionName`/`versionCode`，未匹配到已知布局时保持被动。
 - **可回滚** — 不写入 Telegram 数据目录；关闭模块作用域或卸载模块即可恢复。
 
 ## 界面
@@ -65,19 +66,19 @@
 ## 安装
 
 > [!TIP]
-> **下载：** [TelegramBoost-v1.1.0.apk](dist/TelegramBoost-v1.1.0.apk)  
-> **SHA-256：** `7ef718602891b71aa711ca2b8c43ced5789b72d0ebce9d6dfeaffae84db96c73`
+> **下载：** [TelegramBoost-v1.2.0.apk](dist/TelegramBoost-v1.2.0.apk)  
+> **SHA-256：** `ca685866ef725bce5be8a3ec8502e289d34ad752d61d408a516ab067fe5f80fa`
 
 **环境要求**
 
 - Android 12L 或更高版本（Telegram 13.4.6 的 `minSdk` 为 32）。
 - [LSPosed](https://github.com/LSPosed/LSPosed)（或兼容的 Xposed 框架）。
-- 已安装 **Telegram Android 13.4.6（versionCode 74211）**，包名 `org.telegram.messenger`。
+- 已安装 **Telegram Android 13.4.6** — Play 构建（`org.telegram.messenger`，74211）或官网构建（`org.telegram.messenger.web`，74219）。其他 Telegram 版本未经测试；仅在找到预期布局时安装 Hook。
 
 **步骤**
 
-1. 安装 `dist/TelegramBoost-v1.1.0.apk`，或自行构建 debug APK：`./gradlew :app:assembleDebug`。
-2. 打开 **LSPosed Manager → 模块**，启用 **TelegramBoost**，并在作用域中勾选 **Telegram**（`org.telegram.messenger`）。
+1. 安装 `dist/TelegramBoost-v1.2.0.apk`，或自行构建 debug APK：`./gradlew :app:assembleDebug`。
+2. 打开 **LSPosed Manager → 模块**，启用 **TelegramBoost**，并在作用域中勾选 **Telegram**（`org.telegram.messenger` 或 `org.telegram.messenger.web`）。
 3. 强制停止并重新打开 Telegram；首次启用作用域后建议重启一次。
 4. 打开 **TelegramBoost**，选择 **Tier 1 / Tier 2 / Tier 3**。
 5. 在 Telegram 下载一个大于 10 MB 的文件。切换挡位对新的下载任务生效；正在进行的任务需暂停再继续才会采用新参数。
@@ -93,19 +94,19 @@ adb logcat | grep -E 'TG Boost|Xposed|LSPosed'
 预期启动日志：
 
 ```text
-[TG Boost] installed: nativeScheduler=true fileLoadOperation=true
+[TG Boost] installed for org.telegram.messenger: fileLoadOperation=j74 nativeScheduler=true
 [TG Boost] native download scheduler marked as premium
 ```
 
-如果出现 `version mismatch` 或 `unsupported Telegram build`，说明 Telegram 不是 13.4.6（74211），或混淆布局已变化。
+官网构建会记录 `org.telegram.messenger.web` 与 `fileLoadOperation=l74`。如果出现 `unsupported Telegram layout ...`，说明没有匹配到已知 `FileLoadOperation` 候选类，混淆布局可能已变化，需要重新定位。
 
 </details>
 
 ## 原理
 
-TelegramBoost 基于对 `Telegram - v13.4.6.apk`（SHA-256 `7c2e315dd71ca44bd17e32badb36fd21ae3d14d8e531c6c9e716b74e257dcdca`）的 REA/JADX 分析。该样本是 Android App Bundle 的 base split，包含完整的 `classes*.dex`，但不含 ABI/density split 与 `.so`；仅凭 DEX 即可定位 Java 层逻辑。
+TelegramBoost 基于对 `Telegram - v13.4.6.apk`（Play 构建，SHA-256 `7c2e315dd71ca44bd17e32badb36fd21ae3d14d8e531c6c9e716b74e257dcdca`）和官网构建（`org.telegram.messenger.web`，74219，SHA-256 `aea96bd8cbd9149009215cace1f98665e52b7d46967ca2e1a29e57967a241520`）的 REA/JADX 分析。Play 样本是 Android App Bundle 的 base split，包含完整的 `classes*.dex`，但不含 ABI/density split 与 `.so`；仅凭 DEX 即可定位 Java 层逻辑。
 
-反编译中该类显示为 `defpackage.j74`，但 DEX 实际类名是默认包下的 **`j74`**（描述符 `Lj74;`）。完整证据与版本重定位步骤见 [docs/ANALYSIS.zh-CN.md](docs/ANALYSIS.zh-CN.md)。
+反编译中该类显示为 `defpackage.j74`，但 Play 构建中 DEX 实际类名是默认包下的 **`j74`**（描述符 `Lj74;`），官网构建中则是 **`l74`**（描述符 `Ll74;`）；两个类的字段与方法布局一致。完整证据与版本重定位步骤见 [docs/ANALYSIS.zh-CN.md](docs/ANALYSIS.zh-CN.md)。
 
 <details>
 <summary><b>Hook 目标（Telegram 13.4.6）</b></summary>
@@ -113,13 +114,17 @@ TelegramBoost 基于对 `Telegram - v13.4.6.apk`（SHA-256 `7c2e315dd71ca44bd17e
 | 目标 | 动作 |
 | --- | --- |
 | `ConnectionsManager.init(...)` | 在调用前把 `args[14]`（`userPremium`）改为 `true`，让原生下载调度器使用 Premium 预算/计数上限；Java 层会员判断保持不变。 |
-| `j74.r()`（after） | 对普通下载写入挡位对应的 `n`（`downloadChunkSizeBig`）、`q`（`maxCdnParts`）和 `o` / `p`（`maxDownloadRequests` / `maxDownloadRequestsBig`）。story、stream、强制小分片、预加载视频和带 `preload_prefix_size` 的视频保持原路径。连接池宽度 `g` 不在这里修改，因为构造函数阶段特殊操作标记尚未赋值。 |
-| `j74.q()`（after） | 过滤特殊操作后，对普通下载（包括大小未知和非字节预算文件）设置 `g=8`。若 `f`（`useDownloadByteBudget`）为真：小分片路径（`j0 < 512 KiB`）保持 `f=true` 并设置 `k0 = 16 MiB / j0`；大文件路径设置 `f=false` 并将 `k0` 设为挡位的 32/64 请求上限。 |
-| 版本/布局守卫 | 用 `XposedHelpers.findField` 校验字段布局，用 `PackageInfo` 校验版本（`13.4.6` / `74211`）；不匹配时只记录日志并保持被动。 |
+| `j74.r()` / `l74.r()`（after） | 对普通下载写入挡位对应的 `n`（`downloadChunkSizeBig`）、`q`（`maxCdnParts`）和 `o` / `p`（`maxDownloadRequests` / `maxDownloadRequestsBig`）。story、stream、强制小分片、预加载视频和带 `preload_prefix_size` 的视频保持原路径。连接池宽度 `g` 不在这里修改，因为构造函数阶段特殊操作标记尚未赋值。 |
+| `j74.q()` / `l74.q()`（after） | 过滤特殊操作后，对普通下载（包括大小未知和非字节预算文件）设置 `g=8`。若 `f`（`useDownloadByteBudget`）为真：小分片路径（`j0 < 512 KiB`）保持 `f=true` 并设置 `k0 = 16 MiB / j0`；大文件路径设置 `f=false` 并将 `k0` 设为挡位的 32/64 请求上限。 |
+| 运行时布局守卫 | 依次尝试已知候选类（`j74`、`l74`），用 `XposedHelpers.findField` / `findMethodExactIfExists` 校验字段类型与 `q()`/`r()` 描述符；不匹配时只记录日志并保持被动，不再硬锁 versionName/versionCode。 |
 
 </details>
 
 **设置传输：** 模块挡位在 Telegram 进程内通过 `XSharedPreferences("dev.jgckm.telegramboost", "boost_settings")` 读取。早期版本使用的导出 `ContentProvider` 已移除：Android 11+ 包可见性会阻止 Telegram 解析该 Provider。
+
+## 检查更新
+
+应用内的 **检查更新** 卡片会从 `main` 分支通过 HTTPS 读取 [update.json](update.json)，与已安装应用的 `versionCode` 比较；发现新版本时显示更新说明，并可点击 `apkUrl` 下载 APK。发布时手动递增版本号、重新构建 `dist/` 下的 APK 并编辑 `update.json`，不使用 CI 自动发行。
 
 ## 构建
 
@@ -150,24 +155,24 @@ export ANDROID_HOME=/path/to/android-sdk
 | 检查项 | 结果 |
 | --- | --- |
 | 构建与 lint | ✅ `assembleDebug`、`assembleRelease`、`lintDebug` |
-| 目标布局 | ✅ `python3 tools/verify_targets.py` → `PASS` |
+| 目标布局 | ✅ `python3 tools/verify_targets.py` → `PASS`（Play 与官网构建） |
 | APK 元数据 | ✅ Xposed 元数据、`xposed_init`、v2 签名 |
-| 模拟器（Android 16） | ✅ 英文 / 中文界面、挡位切换、SharedPreferences 写入、返回前台刷新 |
+| 模拟器（Android 16） | ✅ 英文 / 中文界面、检查更新、挡位切换、SharedPreferences 写入、返回前台刷新 |
 | 真机 LSPosed | ✅ 已真机验证可正常使用 |
 
 ```bash
 python3 tools/verify_targets.py [path/to/Telegram.apk] [--module module.apk]
 ```
 
-不传参数时默认使用 `./Telegram - v13.4.6.apk` 和 `app/build/outputs/apk/release/app-release.apk`。脚本校验目标 SHA-256、`j74` 字段类型（含 `q`）、`q()`/`r()` 描述符、`ConnectionsManager.init` 描述符、模块 `xposed_init` 与 DEX 中的 Hook 常量。
+不传参数时默认使用 `./Telegram - v13.4.6.apk` 和 `app/build/outputs/apk/release/app-release.apk`。脚本通过 SHA-256 识别 Play 或官网构建，并校验对应的 `j74`/`l74` 字段类型（含 `q`）、`q()`/`r()` 描述符、`ConnectionsManager.init` 描述符、模块 `xposed_init` 与 DEX 中的 Hook 常量。
 
 <details>
 <summary><b>详细验证记录</b></summary>
 
-- REA 确认 `j74.q()`/`j74.r()` 为 `()V`；`ConnectionsManager.init` 为 `(III` + 9 个 `String` + `IJZZ)V`；DEX 字段类型为 `f:Z, g:B, k0:I, j0:I, j:Z, r0:Z, e:Z, y:Z, n:I, o:B, p:B, q:I, J:I`。
-- 模拟器：APK 安装成功、`MainActivity` 启动、英文 Miuix 界面正常渲染；执行 `adb shell cmd locale set-app-locales dev.jgckm.telegramboost --user 0 --locales zh-CN` 后全部文案切换为简体中文；选择 Tier 3 写入 `shared_prefs/boost_settings.xml` 的 `<int name="tier" value="2" />`；安装/卸载临时假 Telegram 包并返回前台时状态卡在 `ON_RESUME` 正确刷新。
+- REA 确认 Play 的 `j74.q()`/`j74.r()` 与官网的 `l74.q()`/`l74.r()` 均为 `()V`；`ConnectionsManager.init` 为 `(III` + 9 个 `String` + `IJZZ)V`；DEX 字段类型为 `f:Z, g:B, k0:I, j0:I, j:Z, r0:Z, e:Z, y:Z, n:I, o:B, p:B, q:I, J:I`；`tools/verify_targets.py` 对两个构建均通过。
+- 模拟器：APK 安装成功、`MainActivity` 启动、英文 Miuix 界面正常渲染；执行 `adb shell cmd locale set-app-locales dev.jgckm.telegramboost --user 0 --locales zh-CN` 后全部文案切换为简体中文；检查更新可读取 `update.json` 并显示预期状态；选择 Tier 3 写入 `shared_prefs/boost_settings.xml` 的 `<int name="tier" value="2" />`；安装/卸载临时假 Telegram 包并返回前台时状态卡在 `ON_RESUME` 正确刷新。
 - 提供的 Telegram APK 是缺少 ABI/density split 的 base split，安装报 `INSTALL_FAILED_MISSING_SPLIT`，因此未能在模拟器上完成 LSPosed 进程内运行验证。
-- 真机验证：已在安装 Telegram 13.4.6（74211）与 LSPosed 的真实设备上确认可正常使用（维护者反馈）；未记录量化测速数据与完整 logcat。
+- 真机验证：已在安装 Telegram 13.4.6 Play 构建（74211）与 LSPosed 的真实设备上确认可正常使用（维护者反馈）；未记录量化测速数据与完整 logcat。
 - 仍未直接验证：服务端 / 账号限速与真实网络环境的影响。
 - Codex 审查记录：[round 1](docs/codex-review-round1.txt)、[round 2](docs/codex-review-round2.txt)、[round 3](docs/codex-review-round3.txt)。三轮共 8 条有效意见已修复，1 条关于分片判断反转的意见经 DEX 反汇编确认属于误报。
 
@@ -185,9 +190,9 @@ python3 tools/verify_targets.py [path/to/Telegram.apk] [--module module.apk]
 
 ## 版本控制
 
-- 默认分支：`main`；当前发布标签：`v1.1.0`。
-- 版本号规则：每次发布递增 `versionCode`（v1.0.0 为 1，v1.1.0 为 2），`versionName` 采用语义化版本。
-- 跟踪：源码、Gradle wrapper、`app/libs/api-82.jar`、文档、校验脚本、`dist/TelegramBoost-v1.1.0.apk` 及其 `.sha256`。
+- 默认分支：`main`；当前发布标签：`v1.2.0`。
+- 版本号规则：每次发布递增 `versionCode`（v1.0.0 为 1，v1.1.0 为 2，v1.2.0 为 3），`versionName` 采用语义化版本。
+- 跟踪：源码、Gradle wrapper、`app/libs/api-82.jar`、文档、校验脚本、`update.json`、`dist/TelegramBoost-v1.2.0.apk` 及其 `.sha256`。
 - 忽略：`build/`、`app/build/`、`.gradle/`、`.kotlin/`、`local.properties`、`.rea/` 和用户提供的 `Telegram - v13.4.6.apk` 样本。
 
 <details>
@@ -207,7 +212,8 @@ python3 tools/verify_targets.py [path/to/Telegram.apk] [--module module.apk]
 │       │   ├── BoostTiers.kt           # 挡位定义（字符串资源 ID）
 │       │   ├── BoostPrefs.kt           # SharedPreferences 存储
 │       │   ├── RemoteSettings.kt       # Hook 侧 XSharedPreferences 缓存
-│       │   ├── TelegramSupport.kt      # 包名/版本校验
+│       │   ├── UpdateChecker.kt        # 应用内 GitHub 检查更新（update.json）
+│       │   ├── TelegramSupport.kt      # Telegram 包名列表 / 版本展示
 │       │   ├── SpeedBoostModule.kt     # xposed_init 入口
 │       │   └── TelegramHook.kt         # 目标类/方法 Hook
 │       └── res/                        # 主题、图标、xposedscope、字符串（en / zh-rCN）
@@ -216,7 +222,8 @@ python3 tools/verify_targets.py [path/to/Telegram.apk] [--module module.apk]
 │   ├── codex-review-round*.txt
 │   └── ui-tier1.png                    # Miuix 界面截图（英文）
 ├── tools/verify_targets.py             # 目标 DEX 布局与模块 APK 校验
-├── dist/TelegramBoost-v1.1.0.apk       # 已构建的 release APK
+├── update.json                         # 手动更新清单（不使用 CI）
+├── dist/TelegramBoost-v1.2.0.apk       # 已构建的 release APK
 ├── LICENSE                             # GPL-3.0-or-later
 ├── DISCLAIMER.md / DISCLAIMER.zh-CN.md
 ├── THIRD_PARTY_NOTICES.md / THIRD_PARTY_NOTICES.zh-CN.md
@@ -241,7 +248,7 @@ python3 tools/verify_targets.py [path/to/Telegram.apk] [--module module.apk]
 > [!WARNING]
 > Tier 2 / 3 使用 64 个并发下载请求，内存与电量开销高于 Tier 1。遇到 `FLOOD_WAIT`、下载失败或明显发热时，请先降到 Tier 1。
 
-- Hook 固定于 `13.4.6 (74211)` 的混淆类名；Telegram 升级后需用 REA 重新分析并更新映射（见 [docs/ANALYSIS.zh-CN.md](docs/ANALYSIS.zh-CN.md)）。
+- Hook 支持 Telegram 13.4.6 Play（`j74`）与官网（`l74`）构建；其他 Telegram 版本未经测试，升级后需用 REA 重新分析并在需要时更新候选映射（见 [docs/ANALYSIS.zh-CN.md](docs/ANALYSIS.zh-CN.md)）。
 - 服务端限速（免费账号 / 网络出口 / 文件所在 DC）不是客户端 Hook 能改变的；本模块只移除客户端自身的 2 连接 / 2 MiB 上限。
 
 ## 致谢

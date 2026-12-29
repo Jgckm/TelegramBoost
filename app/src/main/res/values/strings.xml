@@ -6,9 +6,9 @@
     <string name="ui_subtitle">Telegram client download acceleration</string>
     <string name="status_not_found">Telegram not found</string>
     <string name="status_telegram_version">Telegram v%1$s (%2$d)</string>
-    <string name="status_install_first">Install Telegram Android v%1$s (%2$d) first</string>
-    <string name="status_version_matched">Version matched · module active</string>
-    <string name="status_version_unsupported">Supports v%1$s (%2$d) only; hooks are disabled on this version</string>
+    <string name="status_install_first">Install Telegram Android v%1$s first</string>
+    <string name="status_version_matched">Verified %1$s build · module active</string>
+    <string name="status_version_unsupported">Untested Telegram version · hooks apply only when the expected layout is found</string>
 
     <string name="section_speed_tier">Speed tier</string>
     <string name="tier_title">Tier %1$d · %2$s</string>
@@ -36,4 +36,14 @@
 
     <string name="footnote_changes">Changes apply to new download tasks immediately; active downloads may need to be paused and resumed to pick up the new parameters. Small known-size files use the Premium 16 MiB byte budget, while large files use count-based scheduling for the selected tier.</string>
     <string name="footnote_scope">This module only removes Telegram\'s client-side concurrency and budget limits; it does not change server-side account throttling. Enable the module in LSPosed and scope it to Telegram before use.</string>
+
+    <string name="section_updates">Updates</string>
+    <string name="update_check_title">Check for updates</string>
+    <string name="update_current_version">Current version: %1$s (%2$d)</string>
+    <string name="update_checking">Checking for updates…</string>
+    <string name="update_up_to_date">You are up to date.</string>
+    <string name="update_available">New version %1$s (%2$d) is available.</string>
+    <string name="update_failed">Check failed: %1$s</string>
+    <string name="update_download">Download update</string>
+    <string name="update_notes">What\'s new: %1$s</string>
 </resources>

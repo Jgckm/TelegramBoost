@@ -5,7 +5,7 @@ import de.robv.android.xposed.callbacks.XC_LoadPackage
 
 class SpeedBoostModule : IXposedHookLoadPackage {
     override fun handleLoadPackage(lpparam: XC_LoadPackage.LoadPackageParam) {
-        if (lpparam.packageName != TelegramHook.TARGET_PACKAGE) return
-        TelegramHook.install(lpparam.classLoader)
+        if (lpparam.packageName !in TelegramSupport.PACKAGES) return
+        TelegramHook.install(lpparam.classLoader, lpparam.packageName)
     }
 }

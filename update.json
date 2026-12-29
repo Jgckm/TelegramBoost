@@ -1,0 +1,7 @@
+{
+  "versionName": "1.2.0",
+  "versionCode": 3,
+  "apkUrl": "https://github.com/Jgckm/TelegramBoost/raw/main/dist/TelegramBoost-v1.2.0.apk",
+  "releaseNotes": "Adds an in-app update checker; supports Play and website Telegram 13.4.6 builds.",
+  "publishedAt": "2026-12-29"
+}

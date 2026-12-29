@@ -1,33 +1,49 @@
 #!/usr/bin/env python3
-"""Verify that the hook targets still match Telegram 13.4.6 (74211).
+"""Verify that the hook targets match supported Telegram 13.4.6 builds.
 
-Checks the DEX layout that TelegramHook.kt depends on:
-  * j74 fields and its q()/r() methods
-  * ConnectionsManager.init descriptor
-It also sanity-checks the built module APK's Xposed entry and constants.
+Supported builds:
+  * Play build   : org.telegram.messenger      (74211) -> class j74
+  * Website build: org.telegram.messenger.web  (74219) -> class l74
+
+Checks the DEX layout that TelegramHook.kt depends on (fields and q()/r()
+methods), the ConnectionsManager.init descriptor, and the built module APK's
+Xposed entry and hook constants.
 """
 
 from __future__ import annotations
 
+import argparse
 import glob
 import hashlib
 import os
 import re
-import shutil
 import subprocess
 import sys
 import tempfile
 import zipfile
-import argparse
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 TARGET_APK = ROOT / "Telegram - v13.4.6.apk"
 MODULE_APK = ROOT / "app/build/outputs/apk/release/app-release.apk"
-TARGET_SHA256 = "7c2e315dd71ca44bd17e32badb36fd21ae3d14d8e531c6c9e716b74e257dcdca"
 MODULE_PACKAGE = "dev.jgckm.telegramboost"
 
-J74_FIELDS = {
+PROFILES = {
+    "play": {
+        "package": "org.telegram.messenger",
+        "version_code": 74211,
+        "sha256": "7c2e315dd71ca44bd17e32badb36fd21ae3d14d8e531c6c9e716b74e257dcdca",
+        "descriptor": "Lj74;",
+    },
+    "website": {
+        "package": "org.telegram.messenger.web",
+        "version_code": 74219,
+        "sha256": "aea96bd8cbd9149009215cace1f98665e52b7d46967ca2e1a29e57967a241520",
+        "descriptor": "Ll74;",
+    },
+}
+
+CLASS_FIELDS = {
     "f": "Z",
     "g": "B",
     "k0": "I",
@@ -42,7 +58,7 @@ J74_FIELDS = {
     "q": "I",
     "J": "I",
 }
-J74_METHODS = {"q": "()V", "r": "()V"}
+CLASS_METHODS = {"q": "()V", "r": "()V"}
 INIT_SIGNATURE = (
     "(IIILjava/lang/String;Ljava/lang/String;Ljava/lang/String;"
     "Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;"
@@ -122,13 +138,20 @@ def main() -> int:
         return 2
 
     actual_sha = hashlib.sha256(target_apk.read_bytes()).hexdigest()
-    if actual_sha != TARGET_SHA256:
-        print(f"FAIL target SHA-256: {actual_sha}")
-        ok = False
-    else:
-        print(f"ok   target SHA-256 {actual_sha[:16]}…")
+    profile = next((p for p in PROFILES.values() if p["sha256"] == actual_sha), None)
+    if profile is None:
+        print(f"FAIL target SHA-256 is not a known Telegram 13.4.6 build: {actual_sha}")
+        for name, p in PROFILES.items():
+            print(f"     {name}: {p['sha256']} ({p['package']} / {p['version_code']})")
+        return 1
+    profile_name = next(name for name, p in PROFILES.items() if p is profile)
+    print(
+        f"ok   target SHA-256 {actual_sha[:16]}… "
+        f"({profile_name}: {profile['package']} / {profile['version_code']})"
+    )
 
     dexdump = find_tool("dexdump")
+    target_descriptor = profile["descriptor"]
     with tempfile.TemporaryDirectory() as tmp:
         with zipfile.ZipFile(target_apk) as apk:
             dex_names = sorted(n for n in apk.namelist() if re.fullmatch(r"classes\d*\.dex", n))
@@ -141,28 +164,27 @@ def main() -> int:
                 check=True,
                 capture_output=True,
             ).stdout.decode("utf-8", errors="ignore")
-            for descriptor in ("Lj74;", "Lorg/telegram/tgnet/ConnectionsManager;"):
-                key = descriptor
-                if key not in sections and f"'{descriptor}'" in text:
-                    sections[key] = class_section(text, descriptor)
+            for descriptor in (target_descriptor, "Lorg/telegram/tgnet/ConnectionsManager;"):
+                if descriptor not in sections and f"'{descriptor}'" in text:
+                    sections[descriptor] = class_section(text, descriptor)
 
-    j74 = sections.get("Lj74;")
-    if j74 is None:
-        print("FAIL class Lj74; not found")
+    target_section = sections.get(target_descriptor)
+    if target_section is None:
+        print(f"FAIL class {target_descriptor} not found")
         return 1
-    fields = parse_fields(j74)
-    for name, expected in J74_FIELDS.items():
+    fields = parse_fields(target_section)
+    for name, expected in CLASS_FIELDS.items():
         actual = fields.get(name)
         if actual != expected:
-            print(f"FAIL j74 field {name}: expected {expected}, got {actual}")
+            print(f"FAIL {profile_name} field {name}: expected {expected}, got {actual}")
             ok = False
-    methods = parse_methods(j74)
-    for name, expected in J74_METHODS.items():
+    methods = parse_methods(target_section)
+    for name, expected in CLASS_METHODS.items():
         if expected not in methods.get(name, []):
-            print(f"FAIL j74 method {name}{expected}: got {methods.get(name)}")
+            print(f"FAIL {profile_name} method {name}{expected}: got {methods.get(name)}")
             ok = False
     if ok:
-        print("ok   j74 fields and q()/r() layouts")
+        print(f"ok   {target_descriptor} fields and q()/r() layouts")
 
     cm = sections.get("Lorg/telegram/tgnet/ConnectionsManager;")
     if cm is None:
@@ -185,12 +207,12 @@ def main() -> int:
                 apk.read(n) for n in apk.namelist() if re.fullmatch(r"classes\d*\.dex", n)
             )
             for needle in (
-                # DEX string-table encoding of the exact class name "j74"
-                # (ULEB128 length + bytes + NUL). A raw "j74" substring also
-                # matches unrelated Compose symbols such as "...RE3cj74".
+                # Exact DEX string-table encodings of the candidate class names.
                 b"\x03j74\x00",
+                b"\x03l74\x00",
                 b"org.telegram.tgnet.ConnectionsManager",
                 b"XSharedPreferences",
+                b"update.json",
             ):
                 if needle not in blob:
                     print(f"FAIL module DEX missing {needle!r}")

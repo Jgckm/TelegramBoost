@@ -4,9 +4,12 @@ import android.content.pm.PackageInfo
 import android.os.Build
 
 object TelegramSupport {
-    const val PACKAGE = "org.telegram.messenger"
-    const val VERSION_NAME = "13.4.6"
-    const val VERSION_CODE = 74211L
+    const val PLAY_PACKAGE = "org.telegram.messenger"
+    const val WEBSITE_PACKAGE = "org.telegram.messenger.web"
+    val PACKAGES: List<String> = listOf(PLAY_PACKAGE, WEBSITE_PACKAGE)
+
+    const val VERIFIED_VERSION_NAME = "13.4.6"
+    const val VERSION_NAME = VERIFIED_VERSION_NAME
 
     @Suppress("DEPRECATION")
     fun versionCode(info: PackageInfo): Long =
@@ -16,6 +19,6 @@ object TelegramSupport {
             info.versionCode.toLong()
         }
 
-    fun isSupported(info: PackageInfo): Boolean =
-        info.versionName == VERSION_NAME && versionCode(info) == VERSION_CODE
+    fun isVerifiedVersion(info: PackageInfo): Boolean =
+        info.versionName == VERIFIED_VERSION_NAME
 }
