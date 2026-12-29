@@ -13,6 +13,9 @@
     <string name="home_info_telegram_version">Telegram 版本</string>
     <string name="home_info_tier">当前挡位</string>
     <string name="home_info_not_found">未安装</string>
+    <string name="section_current_config">当前配置</string>
+    <string name="section_module_info">模块信息</string>
+    <string name="home_footnote">新参数对新下载任务立即生效；正在进行的下载可暂停后继续以应用新参数。</string>
 
     <string name="section_speed_tier">速度挡位</string>
     <string name="tier_short">第 %1$d 挡</string>

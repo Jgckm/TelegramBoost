@@ -4,7 +4,6 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
-import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -35,14 +34,12 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -61,6 +58,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.NavigationBar
 import top.yukonga.miuix.kmp.basic.NavigationBarItem
@@ -264,14 +262,22 @@ private fun HomePage(
     onTierChange: (Int) -> Unit,
 ) {
     ScrollablePage(padding) {
+        SmallTitle(stringResource(R.string.section_current_config))
         HomeStats(selected)
         SmallTitle(stringResource(R.string.section_speed_tier))
         TierSelector(tier = tier, onTierChange = onTierChange)
+        SmallTitle(stringResource(R.string.section_module_info))
         HomeInfoCard(
             status = status,
             selected = selected,
             versionName = versionName,
             versionCode = versionCode,
+        )
+        Text(
+            text = stringResource(R.string.home_footnote),
+            modifier = Modifier.padding(horizontal = 28.dp, vertical = 12.dp),
+            style = MiuixTheme.textStyles.footnote1,
+            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
         )
     }
 }
@@ -289,60 +295,59 @@ private fun TierSelector(
     ) {
         BoostTiers.all.forEach { spec ->
             val isSelected = tier == spec.id
-            val shape = RoundedCornerShape(18.dp)
-            val background = if (isSelected) {
-                MiuixTheme.colorScheme.primary.copy(alpha = 0.12f)
-            } else {
-                MiuixTheme.colorScheme.surface
-            }
+            val shape = RoundedCornerShape(CardDefaults.CornerRadius)
             val borderModifier = if (isSelected) {
                 Modifier.border(1.5.dp, MiuixTheme.colorScheme.primary, shape)
             } else {
                 Modifier
             }
-            Column(
+            Card(
                 modifier = Modifier
                     .weight(1f)
+                    .height(112.dp)
                     .then(borderModifier)
-                    .clip(shape)
-                    .background(background)
                     .selectable(
                         selected = isSelected,
                         onClick = { onTierChange(spec.id) },
                         role = Role.RadioButton,
-                    )
-                    .padding(horizontal = 10.dp, vertical = 12.dp),
+                    ),
+                insideMargin = PaddingValues(horizontal = 12.dp, vertical = 12.dp),
             ) {
-                Text(
-                    text = stringResource(R.string.tier_short, spec.id + 1),
-                    style = MiuixTheme.textStyles.footnote1,
-                    color = if (isSelected) {
-                        MiuixTheme.colorScheme.primary
-                    } else {
-                        MiuixTheme.colorScheme.onSurfaceVariantSummary
-                    },
-                )
-                Spacer(Modifier.height(2.dp))
-                Text(
-                    text = stringResource(spec.titleRes),
-                    style = MiuixTheme.textStyles.title3,
-                    color = if (isSelected) {
-                        MiuixTheme.colorScheme.primary
-                    } else {
-                        MiuixTheme.colorScheme.onSurface
-                    },
-                )
-                Spacer(Modifier.height(6.dp))
-                Text(
-                    text = stringResource(R.string.tier_compact_requests, spec.maxRequests),
-                    style = MiuixTheme.textStyles.footnote1,
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                )
-                Text(
-                    text = stringResource(R.string.value_window_mib, spec.windowMiB),
-                    style = MiuixTheme.textStyles.footnote1,
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                )
+                Column(
+                    modifier = Modifier.fillMaxSize(),
+                    verticalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Text(
+                        text = stringResource(R.string.tier_short, spec.id + 1),
+                        style = MiuixTheme.textStyles.footnote1,
+                        color = if (isSelected) {
+                            MiuixTheme.colorScheme.primary
+                        } else {
+                            MiuixTheme.colorScheme.onSurfaceVariantSummary
+                        },
+                    )
+                    Text(
+                        text = stringResource(spec.titleRes),
+                        style = MiuixTheme.textStyles.title3,
+                        color = if (isSelected) {
+                            MiuixTheme.colorScheme.primary
+                        } else {
+                            MiuixTheme.colorScheme.onSurface
+                        },
+                    )
+                    Column {
+                        Text(
+                            text = stringResource(R.string.tier_compact_requests, spec.maxRequests),
+                            style = MiuixTheme.textStyles.footnote1,
+                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                        )
+                        Text(
+                            text = stringResource(R.string.value_window_mib, spec.windowMiB),
+                            style = MiuixTheme.textStyles.footnote1,
+                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                        )
+                    }
+                }
             }
         }
     }
@@ -678,7 +683,6 @@ private fun InfoRow(
             text = value,
             style = MiuixTheme.textStyles.body2.copy(
                 fontSize = 13.sp,
-                fontFamily = FontFamily.Monospace,
             ),
             color = if (valueIsLink) {
                 MiuixTheme.colorScheme.primary

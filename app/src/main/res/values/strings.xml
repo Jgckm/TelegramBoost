@@ -13,6 +13,9 @@
     <string name="home_info_telegram_version">Telegram version</string>
     <string name="home_info_tier">Current tier</string>
     <string name="home_info_not_found">Not installed</string>
+    <string name="section_current_config">Current configuration</string>
+    <string name="section_module_info">Module info</string>
+    <string name="home_footnote">Changes apply to new download tasks; pause and resume active downloads to use them.</string>
 
     <string name="section_speed_tier">Speed tiers</string>
     <string name="tier_short">Tier %1$d</string>
