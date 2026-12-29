@@ -14,15 +14,17 @@
 
 Android 16（API 36）x86_64 模拟器实测截图：
 
-| 第 1 挡（默认） | 第 3 挡（切换后） |
-| --- | --- |
-| <img src="docs/ui-tier1.png" width="300" alt="Miuix 界面：Tier 1" /> | <img src="docs/ui-tier3.png" width="300" alt="Miuix 界面：Tier 3" /> |
+| 语言 | 第 1 挡（默认） | 第 3 挡（切换后） |
+| --- | --- | --- |
+| English | <img src="docs/ui-tier1.png" width="300" alt="Miuix 界面：Tier 1（English）" /> | <img src="docs/ui-tier3.png" width="300" alt="Miuix 界面：Tier 3（English）" /> |
+| 简体中文 | <img src="docs/ui-zh-CN-tier1.png" width="300" alt="Miuix 界面：第 1 挡（中文）" /> | <img src="docs/ui-zh-CN-tier3.png" width="300" alt="Miuix 界面：第 3 挡（中文）" /> |
 
 ## 功能
 
 - **三挡速度**：Balanced、Fast、Extreme，运行时切换。
 - **解除客户端限速**：把免费下载路径从 2 连接 / 2 MiB 提升到 8 连接，并按挡位提供 16–64 MiB 并发窗口。
 - **Miuix 设置界面**：挡位选择 + 当前参数实时预览。
+- **界面国际化（i18n）**：通过 Android 字符串资源（`values/` 默认英文 + `values-zh-rCN/` 简体中文）与 `android:localeConfig` 实现，界面跟随系统或应用级语言设置。
 - **LSPosed `XSharedPreferences` 传输**：无导出 `ContentProvider`、不依赖世界可读文件，也不受 Android 11+ 跨应用包可见性限制。
 - **版本与布局守卫**：校验混淆类字段布局以及 Telegram 的 `versionName` + `versionCode`；不匹配时保持被动。
 - **非侵入**：不写入 Telegram 数据目录；关闭模块作用域或卸载模块即可回滚。
@@ -67,7 +69,7 @@ TelegramBoost 基于对 `Telegram - v13.4.6.apk`（SHA-256 `7c2e315dd71ca44bd17e
 ## 安装
 
 预构建 APK：[dist/TelegramBoost-v1.0.0.apk](dist/TelegramBoost-v1.0.0.apk)  
-SHA-256：`da4f39a942903368dcddbeb097ae002c1c2bf25ba7b64ee9ed145f4cf5942b48`
+SHA-256：`1898ead054160cb8210a91c871a1a3c9f863bd8ba393084d80fecdf7c4704bb3`
 
 1. 安装 `dist/TelegramBoost-v1.0.0.apk`（或自行构建 debug APK：`./gradlew :app:assembleDebug`）。
 2. 打开 **LSPosed Manager → 模块**，启用 **TelegramBoost**，并在作用域中勾选 **Telegram**（`org.telegram.messenger`）。
@@ -131,7 +133,7 @@ python3 tools/verify_targets.py [path/to/Telegram.apk] [--module module.apk]
 - release 清单包含 `xposedmodule`、`xposeddescription`、`xposedminversion`、`xposedscope`；`assets/xposed_init` 指向 `dev.jgckm.telegramboost.SpeedBoostModule`；不存在导出的 `ContentProvider`。
 - `apksigner verify` 通过（v2 签名，Android Debug 证书）。
 - REA 确认 `j74.q()`/`j74.r()` 为 `()V`；`ConnectionsManager.init` 为 `(III` + 9 个 `String` + `IJZZ)V`；DEX 字段类型为 `f:Z, g:B, k0:I, j0:I, j:Z, r0:Z, e:Z, y:Z, n:I, o:B, p:B, q:I, J:I`。
-- Android 16（API 36）x86_64 模拟器：APK 安装成功、`MainActivity` 冷启动成功、英文 Miuix 界面正常渲染；选择 Tier 3 后参数更新并写入 `shared_prefs/boost_settings.xml` 的 `<int name="tier" value="2" />`；安装/卸载临时假 Telegram 包并返回前台时，状态卡在 `ON_RESUME` 正确刷新。
+- Android 16（API 36）x86_64 模拟器：APK 安装成功、`MainActivity` 冷启动成功、英文 Miuix 界面正常渲染；执行 `adb shell cmd locale set-app-locales dev.jgckm.telegramboost --user 0 --locales zh-CN` 后全部文案切换为简体中文；选择 Tier 3 后参数更新并写入 `shared_prefs/boost_settings.xml` 的 `<int name="tier" value="2" />`；安装/卸载临时假 Telegram 包并返回前台时，状态卡在 `ON_RESUME` 正确刷新。
 - 提供的 Telegram APK 是缺少 ABI/density split 的 base split，安装报 `INSTALL_FAILED_MISSING_SPLIT`，因此未能在模拟器上完成 LSPosed 进程内运行验证。
 
 尚未验证：
@@ -161,12 +163,12 @@ python3 tools/verify_targets.py [path/to/Telegram.apk] [--module module.apk]
 │       │   ├── TelegramSupport.kt      # 包名/版本校验
 │       │   ├── SpeedBoostModule.kt     # xposed_init 入口
 │       │   └── TelegramHook.kt         # 目标类/方法 Hook
-│       └── res/                        # 主题、图标、xposedscope
+│       └── res/                        # 主题、图标、xposedscope、i18n 字符串（en / zh-rCN）
 ├── docs/
 │   ├── ANALYSIS.md                     # REA 分析（英文）
 │   ├── ANALYSIS.zh-CN.md               # REA 分析（中文）
 │   ├── codex-review-round*.txt         # Codex 审查输出
-│   └── ui-tier1.png, ui-tier3.png      # Miuix 界面截图
+│   └── ui-*.png                        # Miuix 界面截图（en / zh-CN）
 ├── tools/verify_targets.py             # 目标 DEX 布局与模块 APK 校验
 ├── dist/TelegramBoost-v1.0.0.apk       # 已构建的 release APK
 ├── LICENSE                             # GPL-3.0-or-later

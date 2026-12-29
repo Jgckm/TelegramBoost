@@ -23,12 +23,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import dev.jgckm.telegramboost.BoostPrefs
 import dev.jgckm.telegramboost.BoostTier
 import dev.jgckm.telegramboost.BoostTiers
+import dev.jgckm.telegramboost.R
 import dev.jgckm.telegramboost.TelegramSupport
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Scaffold
@@ -69,8 +71,8 @@ private fun BoostScreen() {
         containerColor = MiuixTheme.colorScheme.background,
         topBar = {
             TopAppBar(
-                title = "TelegramBoost",
-                subtitle = "Telegram client download acceleration",
+                title = stringResource(R.string.app_name),
+                subtitle = stringResource(R.string.ui_subtitle),
             )
         },
     ) { padding ->
@@ -83,7 +85,7 @@ private fun BoostScreen() {
         ) {
             StatusCard(status)
 
-            SmallTitle("Speed tier")
+            SmallTitle(stringResource(R.string.section_speed_tier))
             Card(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -91,9 +93,10 @@ private fun BoostScreen() {
                 insideMargin = PaddingValues(0.dp),
             ) {
                 BoostTiers.all.forEach { spec ->
+                    val tierName = stringResource(spec.titleRes)
                     RadioButtonPreference(
-                        title = "Tier ${spec.id + 1} · ${spec.title}",
-                        summary = spec.summary,
+                        title = stringResource(R.string.tier_title, spec.id + 1, tierName),
+                        summary = stringResource(spec.summaryRes),
                         selected = tier == spec.id,
                         onClick = {
                             tier = spec.id
@@ -103,22 +106,17 @@ private fun BoostScreen() {
                 }
             }
 
-            SmallTitle("Current settings")
+            SmallTitle(stringResource(R.string.section_current_settings))
             ParameterCard(selected)
 
             Text(
-                text = "Changes apply to new download tasks immediately; active downloads may need " +
-                    "to be paused and resumed to pick up the new parameters. Small known-size " +
-                    "files use the Premium 16 MiB byte budget, while large files use count-based " +
-                    "scheduling for the selected tier.",
+                text = stringResource(R.string.footnote_changes),
                 modifier = Modifier.padding(horizontal = 28.dp, vertical = 12.dp),
                 style = MiuixTheme.textStyles.footnote1,
                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
             )
             Text(
-                text = "This module only removes Telegram's client-side concurrency and budget " +
-                    "limits; it does not change server-side account throttling. Enable the module " +
-                    "in LSPosed and scope it to Telegram before use.",
+                text = stringResource(R.string.footnote_scope),
                 modifier = Modifier.padding(horizontal = 28.dp),
                 style = MiuixTheme.textStyles.footnote1,
                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
@@ -137,9 +135,13 @@ private fun StatusCard(status: TelegramStatus) {
     ) {
         Text(
             text = if (status.versionName == null) {
-                "Telegram not found"
+                stringResource(R.string.status_not_found)
             } else {
-                "Telegram v${status.versionName} (${status.versionCode})"
+                stringResource(
+                    R.string.status_telegram_version,
+                    status.versionName,
+                    status.versionCode ?: 0L,
+                )
             },
             style = MiuixTheme.textStyles.title3,
         )
@@ -147,12 +149,18 @@ private fun StatusCard(status: TelegramStatus) {
         Text(
             text = when {
                 status.versionName == null ->
-                    "Install Telegram Android v${TelegramSupport.VERSION_NAME} " +
-                        "(${TelegramSupport.VERSION_CODE}) first"
-                status.supported -> "Version matched · module active"
+                    stringResource(
+                        R.string.status_install_first,
+                        TelegramSupport.VERSION_NAME,
+                        TelegramSupport.VERSION_CODE,
+                    )
+                status.supported -> stringResource(R.string.status_version_matched)
                 else ->
-                    "Supports v${TelegramSupport.VERSION_NAME} " +
-                        "(${TelegramSupport.VERSION_CODE}) only; hooks are disabled on this version"
+                    stringResource(
+                        R.string.status_version_unsupported,
+                        TelegramSupport.VERSION_NAME,
+                        TelegramSupport.VERSION_CODE,
+                    )
             },
             style = MiuixTheme.textStyles.body2,
             color = if (status.supported) {
@@ -172,12 +180,30 @@ private fun ParameterCard(spec: BoostTier) {
             .padding(horizontal = 12.dp),
         insideMargin = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
     ) {
-        ParameterRow("Chunk size", "${spec.chunkKb} KB")
-        ParameterRow("Max concurrent requests", spec.maxRequests.toString())
-        ParameterRow("Download connection pool", "8")
-        ParameterRow("Large-file window", "${spec.windowMiB} MiB")
-        ParameterRow("Small-file byte budget", "16 MiB (Premium)")
-        ParameterRow("Large-file scheduler", "Count-based")
+        ParameterRow(
+            stringResource(R.string.param_chunk_size),
+            stringResource(R.string.value_kb, spec.chunkKb),
+        )
+        ParameterRow(
+            stringResource(R.string.param_max_requests),
+            stringResource(R.string.value_request_count, spec.maxRequests),
+        )
+        ParameterRow(
+            stringResource(R.string.param_connection_pool),
+            stringResource(R.string.value_connection_count),
+        )
+        ParameterRow(
+            stringResource(R.string.param_large_window),
+            stringResource(R.string.value_window_mib, spec.windowMiB),
+        )
+        ParameterRow(
+            stringResource(R.string.param_small_budget),
+            stringResource(R.string.value_small_budget),
+        )
+        ParameterRow(
+            stringResource(R.string.param_large_scheduler),
+            stringResource(R.string.value_count_scheduler),
+        )
     }
 }
 

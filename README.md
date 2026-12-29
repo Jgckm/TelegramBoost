@@ -14,15 +14,17 @@
 
 Captured on an Android 16 (API 36) x86_64 emulator:
 
-| Tier 1 (default) | Tier 3 (after switching) |
-| --- | --- |
-| <img src="docs/ui-tier1.png" width="300" alt="Miuix UI: Tier 1" /> | <img src="docs/ui-tier3.png" width="300" alt="Miuix UI: Tier 3" /> |
+| Locale | Tier 1 (default) | Tier 3 (after switching) |
+| --- | --- | --- |
+| English | <img src="docs/ui-tier1.png" width="300" alt="Miuix UI: Tier 1 (English)" /> | <img src="docs/ui-tier3.png" width="300" alt="Miuix UI: Tier 3 (English)" /> |
+| 简体中文 | <img src="docs/ui-zh-CN-tier1.png" width="300" alt="Miuix UI: Tier 1 (Chinese)" /> | <img src="docs/ui-zh-CN-tier3.png" width="300" alt="Miuix UI: Tier 3 (Chinese)" /> |
 
 ## Features
 
 - **Three speed tiers** — Balanced, Fast, and Extreme, selectable at runtime.
 - **Client-side limit removal** — raises the free download path from 2 connections / 2 MiB to 8 connections with 16–64 MiB windows, depending on tier.
 - **Miuix settings UI** — tier selector plus a live preview of the active parameters.
+- **Localized UI** — English (default) and Simplified Chinese through Android string resources (`values/` and `values-zh-rCN/`) with `android:localeConfig`, so the UI follows the system or per-app language.
 - **LSPosed `XSharedPreferences` transport** — no exported `ContentProvider`, no world-readable files, and no Android 11+ package-visibility dependency.
 - **Version and layout guard** — checks the obfuscated class layout and the exact Telegram `versionName` + `versionCode`; stays passive on mismatch.
 - **Non-invasive** — does not write to Telegram's data directory; disable the scope or uninstall the module to roll back.
@@ -67,7 +69,7 @@ The module preference (tier) is read inside the Telegram process via `XSharedPre
 ## Installation
 
 Prebuilt APK: [dist/TelegramBoost-v1.0.0.apk](dist/TelegramBoost-v1.0.0.apk)  
-SHA-256: `da4f39a942903368dcddbeb097ae002c1c2bf25ba7b64ee9ed145f4cf5942b48`
+SHA-256: `1898ead054160cb8210a91c871a1a3c9f863bd8ba393084d80fecdf7c4704bb3`
 
 1. Install `dist/TelegramBoost-v1.0.0.apk` (or build the debug APK with `./gradlew :app:assembleDebug`).
 2. Open **LSPosed Manager → Modules**, enable **TelegramBoost**, and select **Telegram** (`org.telegram.messenger`) in its scope.
@@ -131,7 +133,7 @@ Performed checks:
 - The release manifest contains `xposedmodule`, `xposeddescription`, `xposedminversion`, and `xposedscope`; `assets/xposed_init` points to `dev.jgckm.telegramboost.SpeedBoostModule`; no exported `ContentProvider` is present.
 - `apksigner verify` passes (v2 signature, Android Debug certificate).
 - REA confirms `j74.q()`/`j74.r()` are `()V`; `ConnectionsManager.init` is `(III` + 9 `String` + `IJZZ)V`; DEX field types are `f:Z, g:B, k0:I, j0:I, j:Z, r0:Z, e:Z, y:Z, n:I, o:B, p:B, q:I, J:I`.
-- Android 16 (API 36) x86_64 emulator: APK installs, `MainActivity` launches, the English Miuix UI renders, selecting Tier 3 updates the parameters and writes `<int name="tier" value="2" />` to `shared_prefs/boost_settings.xml`. Installing/removing a fake Telegram package and returning to the app refreshes the status card on resume.
+- Android 16 (API 36) x86_64 emulator: APK installs, `MainActivity` launches, and the English Miuix UI renders. `adb shell cmd locale set-app-locales dev.jgckm.telegramboost --user 0 --locales zh-CN` switches every string to Simplified Chinese. Selecting Tier 3 updates the parameters and writes `<int name="tier" value="2" />` to `shared_prefs/boost_settings.xml`. Installing/removing a fake Telegram package and returning to the app refreshes the status card on resume.
 - The provided Telegram APK is a base split without ABI/density splits; installing it fails with `INSTALL_FAILED_MISSING_SPLIT`, so LSPosed in-process runtime verification could not be performed in the emulator.
 
 Not yet verified:
@@ -161,12 +163,12 @@ Codex review transcripts: [round 1](docs/codex-review-round1.txt), [round 2](doc
 │       │   ├── TelegramSupport.kt      # Package/version validation
 │       │   ├── SpeedBoostModule.kt     # xposed_init entry
 │       │   └── TelegramHook.kt         # Target class/method hooks
-│       └── res/                        # Theme, icon, xposedscope
+│       └── res/                        # Theme, icon, xposedscope, i18n strings (en / zh-rCN)
 ├── docs/
 │   ├── ANALYSIS.md                     # REA analysis (English)
 │   ├── ANALYSIS.zh-CN.md               # REA analysis (Chinese)
 │   ├── codex-review-round*.txt         # Codex review transcripts
-│   └── ui-tier1.png, ui-tier3.png      # Miuix UI screenshots
+│   └── ui-*.png                        # Miuix UI screenshots (en / zh-CN)
 ├── tools/verify_targets.py             # Target DEX layout + module APK check
 ├── dist/TelegramBoost-v1.0.0.apk       # Built release APK
 ├── LICENSE                             # GPL-3.0-or-later
