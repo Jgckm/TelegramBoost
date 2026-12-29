@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -44,9 +45,11 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import com.jgckm.telegramboost.BoostPrefs
@@ -85,7 +88,6 @@ private const val RELEASES_URL = "$REPO_URL/releases/latest"
 private data class TelegramStatus(
     val versionName: String?,
     val versionCode: Long?,
-    val verified: Boolean,
 )
 
 private sealed interface UpdateUiState {
@@ -105,11 +107,6 @@ private enum class BoostPage(
         titleRes = R.string.app_name,
         labelRes = R.string.tab_home,
         iconRes = R.drawable.ic_home,
-    ),
-    PARAMETERS(
-        titleRes = R.string.page_parameters,
-        labelRes = R.string.tab_parameters,
-        iconRes = R.drawable.ic_tier,
     ),
     MORE(
         titleRes = R.string.page_more,
@@ -189,7 +186,7 @@ private fun BoostScreen() {
     val checkHookScope: () -> Unit = {
         hookCheckJob?.cancel()
         hookCheckJob = null
-        if (status.versionName == null || !status.verified) {
+        if (status.versionName == null) {
             hookActive = null
         } else {
             hookActive = null
@@ -256,10 +253,6 @@ private fun BoostScreen() {
                     tier = id
                     BoostPrefs.setTier(context, id)
                 },
-            )
-            BoostPage.PARAMETERS -> ParametersPage(
-                padding = padding,
-                selected = selected,
             )
             BoostPage.MORE -> MorePage(
                 padding = padding,
@@ -392,24 +385,6 @@ private fun TierSelector(
 }
 
 @Composable
-private fun ParametersPage(
-    padding: PaddingValues,
-    selected: BoostTier,
-) {
-    ScrollablePage(padding) {
-        SmallTitle(stringResource(R.string.section_current_settings))
-        ParameterCard(selected)
-
-        Text(
-            text = stringResource(R.string.footnote_changes),
-            modifier = Modifier.padding(horizontal = 28.dp, vertical = 12.dp),
-            style = MiuixTheme.textStyles.footnote1,
-            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-        )
-    }
-}
-
-@Composable
 private fun MorePage(
     padding: PaddingValues,
     currentVersionName: String,
@@ -494,7 +469,6 @@ private data class HeroPalette(
 
 private enum class HeroState {
     NOT_FOUND,
-    UNTESTED,
     CHECKING,
     NOT_AUTHORIZED,
     READY,
@@ -502,7 +476,6 @@ private enum class HeroState {
 
 private fun heroState(status: TelegramStatus, hookActive: Boolean?): HeroState = when {
     status.versionName == null -> HeroState.NOT_FOUND
-    !status.verified -> HeroState.UNTESTED
     hookActive == true -> HeroState.READY
     hookActive == null -> HeroState.CHECKING
     else -> HeroState.NOT_AUTHORIZED
@@ -530,19 +503,19 @@ private fun heroPalette(state: HeroState, dark: Boolean): HeroPalette = when (st
     }
     HeroState.READY -> if (dark) {
         HeroPalette(
-            background = Color(0xFF1E3A29),
+            background = Color(0xFF1A3825),
             content = Color(0xFFEAF7ED),
             secondary = Color(0xFFB8D6C0),
-            accent = Color(0xFF36C65A),
+            accent = Color(0xFF36D167),
             badge = Color(0xFF36B95A),
             iconRes = R.drawable.ic_check_circle,
         )
     } else {
         HeroPalette(
-            background = Color(0xFFDFF6E4),
+            background = Color(0xFFDFFAE4),
             content = Color(0xFF101511),
             secondary = Color(0xFF5D6B61),
-            accent = Color(0xFF36C65A),
+            accent = Color(0xFF36D167),
             badge = Color(0xFF36B95A),
             iconRes = R.drawable.ic_check_circle,
         )
@@ -566,7 +539,6 @@ private fun heroPalette(state: HeroState, dark: Boolean): HeroPalette = when (st
             iconRes = R.drawable.ic_update,
         )
     }
-    HeroState.UNTESTED,
     HeroState.NOT_AUTHORIZED,
     -> if (dark) {
         HeroPalette(
@@ -603,14 +575,6 @@ private fun HeroCard(status: TelegramStatus, hookActive: Boolean?) {
                 TelegramSupport.VERSION_NAME,
             )
         }
-        HeroState.UNTESTED -> {
-            statusTitle = stringResource(R.string.hero_status_untested)
-            statusSubtitle = stringResource(
-                R.string.hero_subtitle_telegram,
-                status.versionName.orEmpty(),
-                status.versionCode ?: 0L,
-            )
-        }
         HeroState.CHECKING -> {
             statusTitle = stringResource(R.string.hero_status_checking)
             statusSubtitle = stringResource(R.string.hero_subtitle_checking)
@@ -634,14 +598,14 @@ private fun HeroCard(status: TelegramStatus, hookActive: Boolean?) {
             .padding(horizontal = 12.dp, vertical = 8.dp)
             .clip(RoundedCornerShape(26.dp))
             .background(palette.background)
-            .height(188.dp),
+            .heightIn(min = 188.dp),
     ) {
         Icon(
             ImageVector.vectorResource(palette.iconRes),
             null,
             modifier = Modifier
                 .align(Alignment.BottomEnd)
-                .offset(x = 28.dp, y = 28.dp)
+                .offset(x = 27.dp, y = 31.dp)
                 .size(150.dp),
             tint = palette.accent,
         )
@@ -651,24 +615,34 @@ private fun HeroCard(status: TelegramStatus, hookActive: Boolean?) {
             color = Color.White,
             modifier = Modifier
                 .align(Alignment.TopStart)
-                .padding(18.dp)
+                .padding(22.dp)
                 .background(palette.badge, RoundedCornerShape(8.dp))
                 .padding(horizontal = 10.dp, vertical = 4.dp),
         )
         Column(
             modifier = Modifier
                 .align(Alignment.BottomStart)
-                .padding(20.dp),
+                .padding(22.dp),
         ) {
             Text(
                 text = statusTitle,
-                style = MiuixTheme.textStyles.title1,
+                style = MiuixTheme.textStyles.title1.copy(
+                    fontSize = 36.sp,
+                    fontWeight = FontWeight.Bold,
+                ),
                 color = palette.content,
             )
             Spacer(Modifier.height(4.dp))
             Text(
                 text = statusSubtitle,
-                style = MiuixTheme.textStyles.body2,
+                style = MiuixTheme.textStyles.body2.copy(
+                    fontSize = 14.sp,
+                    fontFamily = if (state == HeroState.READY) {
+                        FontFamily.Monospace
+                    } else {
+                        FontFamily.Default
+                    },
+                ),
                 color = palette.secondary,
             )
         }
@@ -700,11 +674,14 @@ private fun HomeStats(spec: BoostTier) {
 private fun StatCard(value: String, label: String, modifier: Modifier = Modifier) {
     Card(
         modifier = modifier,
-        insideMargin = PaddingValues(horizontal = 18.dp, vertical = 16.dp),
+        insideMargin = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
     ) {
         Text(
             text = value,
-            style = MiuixTheme.textStyles.title1,
+            style = MiuixTheme.textStyles.title1.copy(
+                fontSize = 26.sp,
+                fontWeight = FontWeight.Bold,
+            ),
         )
         Spacer(Modifier.height(2.dp))
         Text(
@@ -761,73 +738,6 @@ private fun HomeInfoCard(
         InfoRow(
             label = stringResource(R.string.param_large_window),
             value = stringResource(R.string.value_window_mib, selected.windowMiB),
-        )
-    }
-}
-
-@Composable
-private fun ParameterCard(spec: BoostTier) {
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 12.dp),
-        insideMargin = PaddingValues(horizontal = 20.dp, vertical = 16.dp),
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            MetricCell(
-                label = stringResource(R.string.param_chunk_size),
-                value = stringResource(R.string.value_kb, spec.chunkKb),
-                modifier = Modifier.weight(1f),
-            )
-            MetricCell(
-                label = stringResource(R.string.param_max_requests),
-                value = stringResource(R.string.value_request_count, spec.maxRequests),
-                modifier = Modifier.weight(1f),
-            )
-        }
-        Spacer(Modifier.height(12.dp))
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            MetricCell(
-                label = stringResource(R.string.param_connection_pool),
-                value = stringResource(R.string.value_connection_count),
-                modifier = Modifier.weight(1f),
-            )
-            MetricCell(
-                label = stringResource(R.string.param_large_window),
-                value = stringResource(R.string.value_window_mib, spec.windowMiB),
-                modifier = Modifier.weight(1f),
-            )
-        }
-        HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
-        ParameterRow(
-            stringResource(R.string.param_small_budget),
-            stringResource(R.string.value_small_budget),
-        )
-        ParameterRow(
-            stringResource(R.string.param_large_scheduler),
-            stringResource(R.string.value_count_scheduler),
-        )
-    }
-}
-
-@Composable
-private fun MetricCell(label: String, value: String, modifier: Modifier = Modifier) {
-    Column(modifier = modifier) {
-        Text(
-            text = label,
-            style = MiuixTheme.textStyles.footnote1,
-            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-        )
-        Spacer(Modifier.height(2.dp))
-        Text(
-            text = value,
-            style = MiuixTheme.textStyles.title3,
         )
     }
 }
@@ -980,18 +890,23 @@ private fun InfoRow(
         Modifier.fillMaxWidth()
     }
     Row(
-        modifier = rowModifier.padding(horizontal = 20.dp, vertical = 14.dp),
+        modifier = rowModifier
+            .heightIn(min = 48.dp)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
             text = label,
-            style = MiuixTheme.textStyles.body1.copy(fontWeight = FontWeight.SemiBold),
+            style = MiuixTheme.textStyles.body2.copy(fontWeight = FontWeight.Medium),
             color = MiuixTheme.colorScheme.onSurface,
         )
         Spacer(Modifier.width(16.dp))
         Text(
             text = value,
-            style = MiuixTheme.textStyles.body2,
+            style = MiuixTheme.textStyles.body2.copy(
+                fontSize = 13.sp,
+                fontFamily = FontFamily.Monospace,
+            ),
             color = if (valueIsLink) {
                 MiuixTheme.colorScheme.primary
             } else {
@@ -1003,27 +918,6 @@ private fun InfoRow(
     }
 }
 
-@Composable
-private fun ParameterRow(label: String, value: String) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 7.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = label,
-            style = MiuixTheme.textStyles.body2,
-            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-        )
-        Text(
-            text = value,
-            style = MiuixTheme.textStyles.body1,
-        )
-    }
-}
-
 private fun telegramStatus(context: Context): TelegramStatus {
     for (pkg in TelegramSupport.PACKAGES) {
         try {
@@ -1031,13 +925,12 @@ private fun telegramStatus(context: Context): TelegramStatus {
             return TelegramStatus(
                 versionName = info.versionName,
                 versionCode = TelegramSupport.versionCode(info),
-                verified = TelegramSupport.isVerifiedVersion(info),
             )
         } catch (_: PackageManager.NameNotFoundException) {
             // Try the next Telegram package.
         }
     }
-    return TelegramStatus(null, null, false)
+    return TelegramStatus(null, null)
 }
 
 private fun openUrl(context: Context, url: String) {

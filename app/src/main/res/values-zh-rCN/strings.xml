@@ -4,15 +4,12 @@
     <string name="xposed_description">解除 Telegram 客户端下载限速，三挡可调，Miuix 界面。</string>
 
     <string name="tab_home">首页</string>
-    <string name="tab_parameters">参数</string>
     <string name="tab_more">更多</string>
-    <string name="page_parameters">参数</string>
     <string name="page_more">更多</string>
 
     <string name="hero_badge">LSPOSED</string>
     <string name="hero_status_ready">就绪</string>
     <string name="hero_status_not_found">未检测到</string>
-    <string name="hero_status_untested">未验证</string>
     <string name="hero_status_checking">检查中…</string>
     <string name="hero_status_not_authorized">未授权</string>
     <string name="hero_subtitle_telegram">Telegram %1$s (%2$d)</string>
@@ -35,22 +32,13 @@
     <string name="tier_fast_name">高速</string>
     <string name="tier_extreme_name">极速</string>
 
-    <string name="section_current_settings">当前参数</string>
     <string name="param_chunk_size">分片大小</string>
-    <string name="param_max_requests">并发请求上限</string>
-    <string name="param_connection_pool">下载连接池</string>
     <string name="param_large_window">大文件并发窗口</string>
-    <string name="param_small_budget">小文件字节预算</string>
-    <string name="param_large_scheduler">大文件调度</string>
 
     <string name="value_kb">%1$d KB</string>
     <string name="value_window_mib">%1$d MiB</string>
     <string name="value_request_count">%1$d</string>
-    <string name="value_connection_count">8</string>
-    <string name="value_small_budget">16 MiB（会员级）</string>
-    <string name="value_count_scheduler">计数调度</string>
 
-    <string name="footnote_changes">切换后对新的下载任务立即生效；正在进行的下载可能暂停后继续才会采用新参数。已知大小的小文件使用会员级 16 MiB 字节预算，大文件按所选挡位使用计数调度。</string>
     <string name="footnote_scope">本模块只解除 Telegram 客户端自身的并发与预算限制，不改变服务端对账号的限速策略。使用前请在 LSPosed 中启用模块，并把作用域勾选为 Telegram。</string>
 
     <string name="section_updates">更新</string>

@@ -35,10 +35,10 @@
 
 - **三挡速度** — Tier 1 · Balanced、Tier 2 · Fast、Tier 3 · Extreme，运行时切换，界面实时预览当前参数。
 - **解除客户端限速** — 把免费下载路径从 2 连接 / 2 MiB 提升到 8 连接，并按挡位提供 16–64 MiB 并发窗口。
-- **Miuix 设置界面** — Compose Multiplatform 实现的 HyperOS 风格界面，参考 SukiSU 的首页状态卡、统计卡与信息卡排版，首页内置三挡切换，底部提供首页/参数/更多三个分页，更新与关于合并在“更多”页。
+- **Miuix 设置界面** — Compose Multiplatform 实现的 HyperOS 风格界面，参考 SukiSU-Ultra 的 Miuix 首页排版：状态卡、统计卡、首页内置三挡切换、信息卡，以及首页/更多两个底部分页；更新与关于合并在“更多”页。
 - **界面国际化（i18n）** — 通过 Android 字符串资源与 `android:localeConfig` 支持英文（默认）和简体中文，跟随系统或应用级语言设置。
 - **应用内检查更新** — 通过 HTTPS 读取 Release 的 `update.json`，比较 `versionCode`，有新版本时提供 APK 下载入口；自动检查开关会在启动和回到前台时检查，最多每 6 小时一次，已发现的新版本在重启后仍会保留显示。
-- **LSPosed 作用域状态** — 应用会探测运行中的 Telegram 进程是否回传模块心跳；未在 LSPosed 中启用模块并勾选 Telegram 作用域时，首页显示“未授权”。
+- **LSPosed 作用域状态** — 状态只看模块是否已授权给 Telegram 作用域：运行中的 Telegram 进程未回传模块心跳时，首页显示“未授权”。
 - **LSPosed `XSharedPreferences` 传输** — 无导出 `ContentProvider`、不依赖世界可读文件，也不受 Android 11+ 跨应用包可见性限制。
 - **运行时布局守卫** — 校验混淆后的 `FileLoadOperation` 字段/方法，支持 Play（`j74`）与官网（`l74`）两个 13.4.6 构建；不再硬锁 `versionName`/`versionCode`，未匹配到已知布局时保持被动。
 - **可回滚** — 不写入 Telegram 数据目录；关闭模块作用域或卸载模块即可恢复。

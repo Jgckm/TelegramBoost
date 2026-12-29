@@ -4,15 +4,12 @@
     <string name="xposed_description">Client-side download accelerator for Telegram with three adjustable tiers and a Miuix UI.</string>
 
     <string name="tab_home">Home</string>
-    <string name="tab_parameters">Parameters</string>
     <string name="tab_more">More</string>
-    <string name="page_parameters">Parameters</string>
     <string name="page_more">More</string>
 
     <string name="hero_badge">LSPOSED</string>
     <string name="hero_status_ready">Ready</string>
     <string name="hero_status_not_found">Not found</string>
-    <string name="hero_status_untested">Untested</string>
     <string name="hero_status_checking">Checking…</string>
     <string name="hero_status_not_authorized">Not authorized</string>
     <string name="hero_subtitle_telegram">Telegram %1$s (%2$d)</string>
@@ -35,22 +32,13 @@
     <string name="tier_fast_name">Fast</string>
     <string name="tier_extreme_name">Extreme</string>
 
-    <string name="section_current_settings">Current settings</string>
     <string name="param_chunk_size">Chunk size</string>
-    <string name="param_max_requests">Max concurrent requests</string>
-    <string name="param_connection_pool">Download connection pool</string>
     <string name="param_large_window">Large-file window</string>
-    <string name="param_small_budget">Small-file byte budget</string>
-    <string name="param_large_scheduler">Large-file scheduler</string>
 
     <string name="value_kb">%1$d KB</string>
     <string name="value_window_mib">%1$d MiB</string>
     <string name="value_request_count">%1$d</string>
-    <string name="value_connection_count">8</string>
-    <string name="value_small_budget">16 MiB (Premium)</string>
-    <string name="value_count_scheduler">Count-based</string>
 
-    <string name="footnote_changes">Changes apply to new download tasks immediately; active downloads may need to be paused and resumed to pick up the new parameters. Small known-size files use the Premium 16 MiB byte budget, while large files use count-based scheduling for the selected tier.</string>
     <string name="footnote_scope">This module only removes Telegram\'s client-side concurrency and budget limits; it does not change server-side account throttling. Enable the module in LSPosed and scope it to Telegram before use.</string>
 
     <string name="section_updates">Updates</string>
