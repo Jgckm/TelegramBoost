@@ -41,12 +41,11 @@
 
 ## Screenshots
 
-Captured on an Android 16 (API 36) x86_64 emulator:
+Captured on an Android 16 (API 36) x86_64 emulator (English UI):
 
-| Locale | Tier 1 (default) | Tier 3 (after switching) |
-| --- | --- | --- |
-| English | <img src="docs/ui-tier1.png" width="300" alt="Miuix UI: Tier 1 (English)" /> | <img src="docs/ui-tier3.png" width="300" alt="Miuix UI: Tier 3 (English)" /> |
-| 简体中文 | <img src="docs/ui-zh-CN-tier1.png" width="300" alt="Miuix UI: 第 1 挡（中文）" /> | <img src="docs/ui-zh-CN-tier3.png" width="300" alt="Miuix UI: 第 3 挡（中文）" /> |
+| Tier 1 (default) | Tier 3 (after switching) |
+| --- | --- |
+| <img src="docs/ui-tier1.png" width="300" alt="Miuix UI: Tier 1" /> | <img src="docs/ui-tier3.png" width="300" alt="Miuix UI: Tier 3" /> |
 
 ## Speed Tiers
 
@@ -213,7 +212,7 @@ Without arguments the script uses `./Telegram - v13.4.6.apk` and `app/build/outp
 ├── docs/
 │   ├── ANALYSIS.md / ANALYSIS.zh-CN.md
 │   ├── codex-review-round*.txt
-│   └── ui-*.png                        # Miuix UI screenshots (en / zh-CN)
+│   └── ui-tier1.png, ui-tier3.png      # Miuix UI screenshots (English)
 ├── tools/verify_targets.py             # Target DEX layout + module APK check
 ├── dist/TelegramBoost-v1.1.0.apk       # Built release APK
 ├── LICENSE                             # GPL-3.0-or-later
