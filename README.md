@@ -233,8 +233,8 @@ Without arguments the script uses `./Telegram - v13.4.6.apk` and `app/build/outp
 
 ## Version Control
 
-- Default branch: `main`; current release tag: `v1.4.0`.
-- Versioning: `versionCode` increases monotonically on every release (`1` for v1.0.0, `2` for v1.1.0, `3` for v1.2.0, `4` for v1.2.1, `5` for v1.2.2, `6` for v1.3.0, `7` for v1.4.0); `versionName` follows Semantic Versioning.
+- Default branch: `main`; current release tag: `v1.5.0`.
+- Versioning: `versionCode` increases monotonically on every release (`1` for v1.0.0, `2` for v1.1.0, `3` for v1.2.0, `4` for v1.2.1, `5` for v1.2.2, `6` for v1.3.0, `7` for v1.4.0, `8` for v1.5.0); `versionName` follows SemVer.
 - Tracked: source, Gradle wrapper, `app/libs/api-82.jar`, documentation, verification script, `update.json`, `keystore.properties.example`.
 - Ignored: `build/`, `app/build/`, `dist/`, `.gradle/`, `.kotlin/`, `local.properties`, `.rea/`, `keystore.properties`, `*.jks`, `*.keystore`, `*.p12`, and the user-supplied `Telegram - v13.4.6.apk` sample.
 - Release APKs are attached to GitHub Releases instead of being committed; `dist/` is gitignored.

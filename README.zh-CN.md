@@ -233,8 +233,8 @@ python3 tools/verify_targets.py [path/to/Telegram.apk] [--module module.apk]
 
 ## 版本控制
 
-- 默认分支：`main`；当前发布标签：`v1.4.0`。
-- 版本号规则：每次发布递增 `versionCode`（v1.0.0 为 1，v1.1.0 为 2，v1.2.0 为 3，v1.2.1 为 4，v1.2.2 为 5，v1.3.0 为 6，v1.4.0 为 7），`versionName` 采用语义化版本。
+- 默认分支：`main`；当前发布标签：`v1.5.0`。
+- 版本号规则：每次发布递增 `versionCode`（v1.0.0 为 1，v1.1.0 为 2，v1.2.0 为 3，v1.2.1 为 4，v1.2.2 为 5，v1.3.0 为 6，v1.4.0 为 7，v1.5.0 为 8）；`versionName` 采用语义化版本。
 - 跟踪：源码、Gradle wrapper、`app/libs/api-82.jar`、文档、校验脚本、`update.json`、`keystore.properties.example`。
 - 忽略：`build/`、`app/build/`、`dist/`、`.gradle/`、`.kotlin/`、`local.properties`、`.rea/`、`keystore.properties`、`*.jks`、`*.keystore`、`*.p12` 和用户提供的 `Telegram - v13.4.6.apk` 样本。
 - Release APK 通过 GitHub Releases 分发，不再提交到仓库；`dist/` 已加入 `.gitignore`。
