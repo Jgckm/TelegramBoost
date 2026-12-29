@@ -3,9 +3,11 @@
 .kotlin/
 build/
 app/build/
+dist/
 local.properties
 *.iml
 .idea/
+.openidea/
 
 # REA analysis workspace (large local evidence / decompiled sources)
 .rea/

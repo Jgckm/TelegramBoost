@@ -4,7 +4,7 @@
 
 <p align="center">
   <a href="LICENSE"><img alt="License: GPL-3.0-or-later" src="https://img.shields.io/badge/License-GPLv3-blue?style=flat-square"></a>
-  <a href="dist/TelegramBoost-v1.2.1.apk"><img alt="Version: 1.2.1" src="https://img.shields.io/badge/Version-1.2.1-orange?style=flat-square"></a>
+  <a href="https://github.com/Jgckm/TelegramBoost/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/Jgckm/TelegramBoost?style=flat-square&amp;color=orange"></a>
   <img alt="Telegram 13.4.6" src="https://img.shields.io/badge/Telegram-13.4.6-26A5E4?style=flat-square&amp;logo=telegram&amp;logoColor=white">
   <img alt="Android 12L+" src="https://img.shields.io/badge/Android-12L%2B-3DDC84?style=flat-square&amp;logo=android&amp;logoColor=white">
   <img alt="LSPosed module" src="https://img.shields.io/badge/LSPosed-module-FF6B6B?style=flat-square">
@@ -66,9 +66,7 @@
 
 ## 安装
 
-> [!TIP]
-> **下载：** [TelegramBoost-v1.2.1.apk](dist/TelegramBoost-v1.2.1.apk)  
-> **SHA-256：** `a5c80733a9558382e68efa7b4f7d745444931c96f332d5695086d89816333eb8`
+从 [GitHub Releases](https://github.com/Jgckm/TelegramBoost/releases/latest) 下载最新的签名 APK。
 
 **环境要求**
 
@@ -78,7 +76,7 @@
 
 **步骤**
 
-1. 安装 `dist/TelegramBoost-v1.2.1.apk`，或自行构建 debug APK：`./gradlew :app:assembleDebug`。
+1. 安装从 Releases 下载的 APK，或自行构建 debug APK：`./gradlew :app:assembleDebug`。
 2. 打开 **LSPosed Manager → 模块**，启用 **TelegramBoost**，并在作用域中勾选 **Telegram**（`org.telegram.messenger` 或 `org.telegram.messenger.web`）。
 3. 强制停止并重新打开 Telegram；首次启用作用域后建议重启一次。
 4. 打开 **TelegramBoost**，选择 **Tier 1 / Tier 2 / Tier 3**。
@@ -125,16 +123,16 @@ TelegramBoost 基于对 `Telegram - v13.4.6.apk`（Play 构建，SHA-256 `7c2e31
 
 ## 检查更新
 
-应用内的 **检查更新** 卡片会从 `main` 分支通过 HTTPS 读取 [update.json](update.json)，与已安装应用的 `versionCode` 比较；发现新版本时显示更新说明，并可点击 `apkUrl` 下载 APK。Release 构建仍手动准备（递增版本号、构建签名 APK 到 `dist/`、编辑 `update.json` 并提交）；推送 `v*` 标签后会触发 Release 工作流，校验仓库内 APK 的校验和，并创建附带 APK 与 `.sha256` 的 GitHub Release。
+应用内的 **检查更新** 卡片会从 `main` 分支通过 HTTPS 读取 [update.json](update.json)，与已安装应用的 `versionCode` 比较；发现新版本时显示更新说明，并可点击 `apkUrl` 下载 APK。发布时递增版本号、更新 `update.json`、提交并推送 `v*` 标签；Release 工作流会在 CI 中构建并签名 APK、校验签名，然后发布附带 APK 与 `.sha256` 的 GitHub Release；`apkUrl` 指向 Release 下载地址。仓库不再跟踪 `dist/`。
 
 ## CI
 
 GitHub Actions 包含两个工作流：
 
 - [`.github/workflows/ci.yml`](.github/workflows/ci.yml) — 在推送到 `main`、Pull Request 和手动触发时运行：安装 Android SDK 37，执行 `:app:lintDebug`，构建 debug 与未签名 release APK，并校验模块 APK 元数据。
-- [`.github/workflows/release.yml`](.github/workflows/release.yml) — 在推送 `v*` 标签（或通过 `workflow_dispatch` 指定标签）时运行：检出该标签，校验仓库内 `dist/TelegramBoost-v<version>.apk` 的校验和，然后发布附带 APK 与 `.sha256` 的 GitHub Release；不会重新构建或修改 `dist/`。
+- [`.github/workflows/release.yml`](.github/workflows/release.yml) — 在推送 `v*` 标签（或通过 `workflow_dispatch` 指定标签）时运行：检出该标签，使用仓库 Secrets 构建并签名 release APK，校验签名不是 Android Debug 证书，然后发布附带 APK 与 `.sha256` 的 GitHub Release。
 
-Release 签名仍在本地通过 `keystore.properties` 完成，工作流不保存签名密钥。
+Release 签名使用仓库 Actions Secrets（`KEYSTORE_BASE64`、`KEYSTORE_PASSWORD`、`KEY_ALIAS`、`KEY_PASSWORD`）；本地构建使用 `keystore.properties`。
 
 ## 构建
 
@@ -172,6 +170,13 @@ keyPassword=...
 ```
 
 `app/build.gradle.kts` 在该文件存在时启用 v2/v3 签名。keystore 与密码不会存入本仓库；请妥善备份，丢失密钥后未来版本将无法作为更新安装。
+
+CI 发布需要在仓库 Actions Secrets 中配置同一套签名材料：
+
+- `KEYSTORE_BASE64` — `base64 -w0 ~/.android/keystores/telegramboost-release.jks`
+- `KEYSTORE_PASSWORD`、`KEY_ALIAS`、`KEY_PASSWORD` — 来自 `keystore.properties`
+
+Release 工作流会在 runner 上写入临时 `keystore.properties`，构建 `app-release.apk`，拒绝 Android Debug 证书，并将 APK 与 `.sha256` 上传到 GitHub Release。
 
 > [!IMPORTANT]
 > v1.2.1 从 Android Debug 密钥切换为 release 密钥。Android 不允许跨签名密钥覆盖安装，因此安装 v1.2.1 前请先卸载之前用 debug 密钥签名的 TelegramBoost（挡位设置会恢复默认）。当前签名证书 SHA-256：`beb5b56177724da23775b2272efcd174fdd9901a25d9fa6207099e1b88358f52`。
@@ -219,8 +224,9 @@ python3 tools/verify_targets.py [path/to/Telegram.apk] [--module module.apk]
 
 - 默认分支：`main`；当前发布标签：`v1.2.1`。
 - 版本号规则：每次发布递增 `versionCode`（v1.0.0 为 1，v1.1.0 为 2，v1.2.0 为 3，v1.2.1 为 4），`versionName` 采用语义化版本。
-- 跟踪：源码、Gradle wrapper、`app/libs/api-82.jar`、文档、校验脚本、`update.json`、`keystore.properties.example`、`dist/TelegramBoost-v1.2.1.apk` 及其 `.sha256`。
-- 忽略：`build/`、`app/build/`、`.gradle/`、`.kotlin/`、`local.properties`、`.rea/`、`keystore.properties`、`*.jks`、`*.keystore`、`*.p12` 和用户提供的 `Telegram - v13.4.6.apk` 样本。
+- 跟踪：源码、Gradle wrapper、`app/libs/api-82.jar`、文档、校验脚本、`update.json`、`keystore.properties.example`。
+- 忽略：`build/`、`app/build/`、`dist/`、`.gradle/`、`.kotlin/`、`local.properties`、`.rea/`、`keystore.properties`、`*.jks`、`*.keystore`、`*.p12` 和用户提供的 `Telegram - v13.4.6.apk` 样本。
+- Release APK 通过 GitHub Releases 分发，不再提交到仓库；`dist/` 已加入 `.gitignore`。
 
 <details>
 <summary><b>工程结构</b></summary>
@@ -229,7 +235,7 @@ python3 tools/verify_targets.py [path/to/Telegram.apk] [--module module.apk]
 .
 ├── .github/workflows/
 │   ├── ci.yml                          # 构建与 lint CI（不发布）
-│   └── release.yml                     # 从标签内 dist APK 发布 GitHub Release
+│   └── release.yml                     # 构建、签名并发布 GitHub Release
 ├── app/
 │   ├── build.gradle.kts
 │   ├── libs/api-82.jar                 # compileOnly: Xposed API 82
@@ -252,8 +258,7 @@ python3 tools/verify_targets.py [path/to/Telegram.apk] [--module module.apk]
 │   ├── codex-review-round*.txt
 │   └── ui-tier1.png                    # Miuix 界面截图（英文）
 ├── tools/verify_targets.py             # 目标 DEX 布局与模块 APK 校验
-├── update.json                         # 手动更新清单（不使用 CI）
-├── dist/TelegramBoost-v1.2.1.apk       # 已构建的 release APK
+├── update.json                         # 应用内更新清单（apkUrl -> GitHub Release）
 ├── LICENSE                             # GPL-3.0-or-later
 ├── keystore.properties.example         # release 签名模板（真实文件已被 git 忽略）
 ├── DISCLAIMER.md / DISCLAIMER.zh-CN.md

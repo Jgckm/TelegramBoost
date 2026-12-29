@@ -20,7 +20,7 @@ concurrency:
 
 jobs:
   release:
-    name: Publish GitHub Release
+    name: Build and publish GitHub Release
     runs-on: ubuntu-latest
     steps:
       - name: Resolve tag
@@ -36,16 +36,62 @@ jobs:
           ref: ${{ steps.resolve.outputs.tag }}
           fetch-depth: 0
 
-      - name: Verify tracked release APK
+      - name: Set up JDK 21
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: "platform-tools"
+
+      - name: Install Android SDK 37 packages
+        run: sdkmanager "platforms;android-37.0" "build-tools;37.0.0"
+
+      - name: Configure release signing
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ] || [ -z "$KEYSTORE_PASSWORD" ] || [ -z "$KEY_ALIAS" ] || [ -z "$KEY_PASSWORD" ]; then
+            echo "::error::Missing Actions secrets: KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_ALIAS, KEY_PASSWORD"
+            exit 1
+          fi
+          umask 077
+          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+          cat > keystore.properties <<EOF
+          storeFile=$RUNNER_TEMP/release.jks
+          storePassword=$KEYSTORE_PASSWORD
+          keyAlias=$KEY_ALIAS
+          keyPassword=$KEY_PASSWORD
+          EOF
+
+      - name: Build signed release APK
+        run: ./gradlew :app:assembleRelease --no-daemon
+
+      - name: Prepare and verify release assets
         run: |
           VERSION="${{ steps.resolve.outputs.version }}"
-          APK="dist/TelegramBoost-v${VERSION}.apk"
-          test -f "$APK"
-          test -f "${APK}.sha256"
-          EXPECTED="$(awk '{print $1}' "${APK}.sha256")"
-          ACTUAL="$(sha256sum "$APK" | awk '{print $1}')"
-          test "$EXPECTED" = "$ACTUAL"
-          echo "verified $APK: $ACTUAL"
+          SOURCE="app/build/outputs/apk/release/app-release.apk"
+          test -f "$SOURCE"
+          APKSIGNER="$(find "${ANDROID_SDK_ROOT:-${ANDROID_HOME}}" -path '*/build-tools/*/apksigner' | sort | tail -n 1)"
+          "$APKSIGNER" verify --verbose "$SOURCE"
+          CERTS="$("$APKSIGNER" verify --print-certs "$SOURCE")"
+          if echo "$CERTS" | grep -q "CN=Android Debug"; then
+            echo "::error::Release APK is signed with the Android debug key"
+            exit 1
+          fi
+          ASSET="TelegramBoost-v${VERSION}.apk"
+          cp "$SOURCE" "$ASSET"
+          sha256sum "$ASSET" > "${ASSET}.sha256"
+          cat "${ASSET}.sha256"
 
       - name: Publish Release
         env:
@@ -53,7 +99,7 @@ jobs:
           TAG: ${{ steps.resolve.outputs.tag }}
           VERSION: ${{ steps.resolve.outputs.version }}
         run: |
-          APK="dist/TelegramBoost-v${VERSION}.apk"
+          APK="TelegramBoost-v${VERSION}.apk"
           SHA="${APK}.sha256"
           NOTES="$(mktemp)"
           PREV="$(git describe --tags --abbrev=0 "${TAG}^" 2>/dev/null || true)"
@@ -73,7 +119,7 @@ jobs:
               echo
             fi
             echo "### APK"
-            echo "- \`TelegramBoost-v${VERSION}.apk\`"
+            echo "- \`${APK}\`"
             echo "- SHA-256: \`$(awk '{print $1}' "${SHA}")\`"
           } > "$NOTES"
 

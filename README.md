@@ -4,7 +4,7 @@
 
 <p align="center">
   <a href="LICENSE"><img alt="License: GPL-3.0-or-later" src="https://img.shields.io/badge/License-GPLv3-blue?style=flat-square"></a>
-  <a href="dist/TelegramBoost-v1.2.1.apk"><img alt="Version: 1.2.1" src="https://img.shields.io/badge/Version-1.2.1-orange?style=flat-square"></a>
+  <a href="https://github.com/Jgckm/TelegramBoost/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/Jgckm/TelegramBoost?style=flat-square&amp;color=orange"></a>
   <img alt="Telegram 13.4.6" src="https://img.shields.io/badge/Telegram-13.4.6-26A5E4?style=flat-square&amp;logo=telegram&amp;logoColor=white">
   <img alt="Android 12L+" src="https://img.shields.io/badge/Android-12L%2B-3DDC84?style=flat-square&amp;logo=android&amp;logoColor=white">
   <img alt="LSPosed module" src="https://img.shields.io/badge/LSPosed-module-FF6B6B?style=flat-square">
@@ -66,9 +66,7 @@
 
 ## Installation
 
-> [!TIP]
-> **Download:** [TelegramBoost-v1.2.1.apk](dist/TelegramBoost-v1.2.1.apk)  
-> **SHA-256:** `a5c80733a9558382e68efa7b4f7d745444931c96f332d5695086d89816333eb8`
+Download the latest signed APK from [GitHub Releases](https://github.com/Jgckm/TelegramBoost/releases/latest).
 
 **Requirements**
 
@@ -78,7 +76,7 @@
 
 **Steps**
 
-1. Install `dist/TelegramBoost-v1.2.1.apk`, or build a debug APK with `./gradlew :app:assembleDebug`.
+1. Install the APK downloaded from Releases, or build a debug APK with `./gradlew :app:assembleDebug`.
 2. Open **LSPosed Manager → Modules**, enable **TelegramBoost**, and check **Telegram** (`org.telegram.messenger` or `org.telegram.messenger.web`) in its scope.
 3. Force stop Telegram and reopen it. A reboot is recommended after enabling the scope for the first time.
 4. Open **TelegramBoost** and select **Tier 1**, **Tier 2**, or **Tier 3**.
@@ -125,16 +123,16 @@ The obfuscated class appears as `defpackage.j74` in JADX, but its actual DEX nam
 
 ## Update Checking
 
-The **Check for updates** card in the app fetches [update.json](update.json) from the `main` branch over HTTPS, compares its `versionCode` with the installed app, and — when a newer version exists — shows the release notes and opens `apkUrl` for the APK download. Release builds are prepared manually (bump the app version, build the signed APK under `dist/`, edit `update.json`, and commit). Pushing a `v*` tag then runs the Release workflow, which verifies the tracked APK checksum and publishes a GitHub Release with the APK and `.sha256` attached.
+The **Check for updates** card in the app fetches [update.json](update.json) from the `main` branch over HTTPS, compares its `versionCode` with the installed app, and — when a newer version exists — shows the release notes and opens `apkUrl` for the APK download. Release builds are prepared by bumping the app version, updating `update.json`, committing, and pushing a `v*` tag. The Release workflow builds and signs the APK in CI, verifies the signature, and publishes a GitHub Release with the APK and `.sha256` attached; `apkUrl` points to the release download URL. No `dist/` directory is tracked.
 
 ## CI
 
 GitHub Actions has two workflows:
 
 - [`.github/workflows/ci.yml`](.github/workflows/ci.yml) — runs on pushes to `main`, pull requests, and manual dispatches. It installs Android SDK 37, runs `:app:lintDebug`, builds debug and unsigned release APKs, and verifies the module APK metadata.
-- [`.github/workflows/release.yml`](.github/workflows/release.yml) — runs on `v*` tag pushes (or `workflow_dispatch` with a tag). It checks out the tag, verifies the tracked `dist/TelegramBoost-v<version>.apk` checksum, and publishes a GitHub Release with the APK and `.sha256` asset. It does not rebuild or modify `dist/`.
+- [`.github/workflows/release.yml`](.github/workflows/release.yml) — runs on `v*` tag pushes (or `workflow_dispatch` with a tag). It checks out the tag, builds and signs the release APK with repository secrets, verifies the non-debug certificate, and publishes a GitHub Release with the APK and `.sha256` asset.
 
-Release signing remains a local step via `keystore.properties`; the workflows do not store the signing key.
+Release signing uses repository Actions secrets (`KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`); local builds use `keystore.properties`.
 
 ## Build
 
@@ -172,6 +170,13 @@ keyPassword=...
 ```
 
 `app/build.gradle.kts` enables v2/v3 signing when this file exists. The keystore and passwords are never stored in this repository. Keep a secure backup: if the key is lost, future versions cannot be installed as updates.
+
+For CI releases, add the same signing material as repository Actions secrets:
+
+- `KEYSTORE_BASE64` — `base64 -w0 ~/.android/keystores/telegramboost-release.jks`
+- `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD` — values from `keystore.properties`
+
+The Release workflow writes a temporary `keystore.properties` on the runner, builds `app-release.apk`, rejects the Android Debug certificate, and uploads the APK plus `.sha256` to the GitHub Release.
 
 > [!IMPORTANT]
 > v1.2.1 switches from the Android Debug key to a release key. Android refuses to update an app across signing keys, so uninstall any previous debug-signed TelegramBoost before installing v1.2.1 (the tier preference resets to default). Current signer certificate SHA-256: `beb5b56177724da23775b2272efcd174fdd9901a25d9fa6207099e1b88358f52`.
@@ -219,8 +224,9 @@ Without arguments the script uses `./Telegram - v13.4.6.apk` and `app/build/outp
 
 - Default branch: `main`; current release tag: `v1.2.1`.
 - Versioning: `versionCode` increases monotonically on every release (`1` for v1.0.0, `2` for v1.1.0, `3` for v1.2.0, `4` for v1.2.1); `versionName` follows Semantic Versioning.
-- Tracked: source, Gradle wrapper, `app/libs/api-82.jar`, documentation, verification script, `update.json`, `keystore.properties.example`, `dist/TelegramBoost-v1.2.1.apk` and its `.sha256`.
-- Ignored: `build/`, `app/build/`, `.gradle/`, `.kotlin/`, `local.properties`, `.rea/`, `keystore.properties`, `*.jks`, `*.keystore`, `*.p12`, and the user-supplied `Telegram - v13.4.6.apk` sample.
+- Tracked: source, Gradle wrapper, `app/libs/api-82.jar`, documentation, verification script, `update.json`, `keystore.properties.example`.
+- Ignored: `build/`, `app/build/`, `dist/`, `.gradle/`, `.kotlin/`, `local.properties`, `.rea/`, `keystore.properties`, `*.jks`, `*.keystore`, `*.p12`, and the user-supplied `Telegram - v13.4.6.apk` sample.
+- Release APKs are attached to GitHub Releases instead of being committed; `dist/` is gitignored.
 
 <details>
 <summary><b>Project structure</b></summary>
@@ -229,7 +235,7 @@ Without arguments the script uses `./Telegram - v13.4.6.apk` and `app/build/outp
 .
 ├── .github/workflows/
 │   ├── ci.yml                          # Build & lint CI (no publishing)
-│   └── release.yml                     # Publish GitHub Release from tagged dist APK
+│   └── release.yml                     # Build, sign & publish GitHub Release
 ├── app/
 │   ├── build.gradle.kts
 │   ├── libs/api-82.jar                 # compileOnly: Xposed API 82
@@ -252,8 +258,7 @@ Without arguments the script uses `./Telegram - v13.4.6.apk` and `app/build/outp
 │   ├── codex-review-round*.txt
 │   └── ui-tier1.png                    # Miuix UI screenshot (English)
 ├── tools/verify_targets.py             # Target DEX layout + module APK check
-├── update.json                         # Manual update manifest (no CI)
-├── dist/TelegramBoost-v1.2.1.apk       # Built release APK
+├── update.json                         # In-app update manifest (apkUrl -> GitHub Release)
 ├── LICENSE                             # GPL-3.0-or-later
 ├── keystore.properties.example         # Release signing template (real file is gitignored)
 ├── DISCLAIMER.md / DISCLAIMER.zh-CN.md
