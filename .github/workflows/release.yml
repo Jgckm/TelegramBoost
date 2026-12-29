@@ -1,0 +1,93 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag to publish (for example v1.2.1)"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.event.inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Publish GitHub Release
+    runs-on: ubuntu-latest
+    steps:
+      - name: Resolve tag
+        id: resolve
+        run: |
+          TAG="${{ github.event.inputs.tag || github.ref_name }}"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
+
+      - name: Checkout tag
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ steps.resolve.outputs.tag }}
+          fetch-depth: 0
+
+      - name: Verify tracked release APK
+        run: |
+          VERSION="${{ steps.resolve.outputs.version }}"
+          APK="dist/TelegramBoost-v${VERSION}.apk"
+          test -f "$APK"
+          test -f "${APK}.sha256"
+          (cd dist && sha256sum -c "TelegramBoost-v${VERSION}.apk.sha256")
+
+      - name: Publish Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.resolve.outputs.tag }}
+          VERSION: ${{ steps.resolve.outputs.version }}
+        run: |
+          APK="dist/TelegramBoost-v${VERSION}.apk"
+          SHA="${APK}.sha256"
+          NOTES="$(mktemp)"
+          PREV="$(git describe --tags --abbrev=0 "${TAG}^" 2>/dev/null || true)"
+          {
+            echo "## TelegramBoost ${TAG}"
+            echo
+            echo "### Changes"
+            if [ -n "$PREV" ]; then
+              git log --no-merges --pretty=format:'- %s' "${PREV}..${TAG}"
+            else
+              git log --no-merges --pretty=format:'- %s' "${TAG}"
+            fi
+            echo
+            echo
+            if [ "${TAG}" = "v1.2.1" ]; then
+              echo "> **Signing change:** v1.2.1 switches from the Android Debug key to a release key. Uninstall any previous debug-signed build before installing."
+              echo
+            fi
+            echo "### APK"
+            echo "- \`TelegramBoost-v${VERSION}.apk\`"
+            echo "- SHA-256: \`$(awk '{print $1}' "${SHA}")\`"
+          } > "$NOTES"
+
+          LATEST_TAG="$(git tag --list 'v*' --sort=-v:refname | head -n 1)"
+          if [ "${TAG}" = "${LATEST_TAG}" ]; then
+            LATEST_FLAG="--latest"
+          else
+            LATEST_FLAG="--latest=false"
+          fi
+
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$APK" "$SHA" --clobber
+            gh release edit "$TAG" --notes-file "$NOTES" "${LATEST_FLAG}"
+          else
+            gh release create "$TAG" "$APK" "$SHA" \
+              --title "TelegramBoost ${TAG}" \
+              --notes-file "$NOTES" \
+              --verify-tag \
+              "${LATEST_FLAG}"
+          fi

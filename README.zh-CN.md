@@ -125,11 +125,16 @@ TelegramBoost 基于对 `Telegram - v13.4.6.apk`（Play 构建，SHA-256 `7c2e31
 
 ## 检查更新
 
-应用内的 **检查更新** 卡片会从 `main` 分支通过 HTTPS 读取 [update.json](update.json)，与已安装应用的 `versionCode` 比较；发现新版本时显示更新说明，并可点击 `apkUrl` 下载 APK。发布时手动递增版本号、重新构建 `dist/` 下的 APK 并编辑 `update.json`，不使用 CI 自动发行。
+应用内的 **检查更新** 卡片会从 `main` 分支通过 HTTPS 读取 [update.json](update.json)，与已安装应用的 `versionCode` 比较；发现新版本时显示更新说明，并可点击 `apkUrl` 下载 APK。Release 构建仍手动准备（递增版本号、构建签名 APK 到 `dist/`、编辑 `update.json` 并提交）；推送 `v*` 标签后会触发 Release 工作流，校验仓库内 APK 的校验和，并创建附带 APK 与 `.sha256` 的 GitHub Release。
 
 ## CI
 
-GitHub Actions（[`.github/workflows/ci.yml`](.github/workflows/ci.yml)）在推送到 `main`、Pull Request 和手动触发时运行：安装 Android SDK 37，执行 `:app:lintDebug`，构建 debug 与未签名 release APK，并校验模块 APK 元数据。CI **不会**发布 Release 或更新 `dist/`；发布仍为手动流程（本地通过 `keystore.properties` 进行 release 签名并更新 `update.json`）。
+GitHub Actions 包含两个工作流：
+
+- [`.github/workflows/ci.yml`](.github/workflows/ci.yml) — 在推送到 `main`、Pull Request 和手动触发时运行：安装 Android SDK 37，执行 `:app:lintDebug`，构建 debug 与未签名 release APK，并校验模块 APK 元数据。
+- [`.github/workflows/release.yml`](.github/workflows/release.yml) — 在推送 `v*` 标签（或通过 `workflow_dispatch` 指定标签）时运行：检出该标签，校验仓库内 `dist/TelegramBoost-v<version>.apk` 的校验和，然后发布附带 APK 与 `.sha256` 的 GitHub Release；不会重新构建或修改 `dist/`。
+
+Release 签名仍在本地通过 `keystore.properties` 完成，工作流不保存签名密钥。
 
 ## 构建
 
@@ -222,7 +227,9 @@ python3 tools/verify_targets.py [path/to/Telegram.apk] [--module module.apk]
 
 ```text
 .
-├── .github/workflows/ci.yml            # 构建与 lint CI（不发布）
+├── .github/workflows/
+│   ├── ci.yml                          # 构建与 lint CI（不发布）
+│   └── release.yml                     # 从标签内 dist APK 发布 GitHub Release
 ├── app/
 │   ├── build.gradle.kts
 │   ├── libs/api-82.jar                 # compileOnly: Xposed API 82

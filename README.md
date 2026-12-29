@@ -125,11 +125,16 @@ The obfuscated class appears as `defpackage.j74` in JADX, but its actual DEX nam
 
 ## Update Checking
 
-The **Check for updates** card in the app fetches [update.json](update.json) from the `main` branch over HTTPS, compares its `versionCode` with the installed app, and — when a newer version exists — shows the release notes and opens `apkUrl` for the APK download. Releases are published manually by bumping the app version, rebuilding the APK under `dist/`, and editing `update.json`; no CI release automation is used.
+The **Check for updates** card in the app fetches [update.json](update.json) from the `main` branch over HTTPS, compares its `versionCode` with the installed app, and — when a newer version exists — shows the release notes and opens `apkUrl` for the APK download. Release builds are prepared manually (bump the app version, build the signed APK under `dist/`, edit `update.json`, and commit). Pushing a `v*` tag then runs the Release workflow, which verifies the tracked APK checksum and publishes a GitHub Release with the APK and `.sha256` attached.
 
 ## CI
 
-GitHub Actions ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs on pushes to `main`, pull requests, and manual dispatches. It installs Android SDK 37, runs `:app:lintDebug`, builds debug and unsigned release APKs, and verifies the module APK metadata. CI does **not** publish releases or update `dist/`; releases remain manual (local signing via `keystore.properties` plus `update.json`).
+GitHub Actions has two workflows:
+
+- [`.github/workflows/ci.yml`](.github/workflows/ci.yml) — runs on pushes to `main`, pull requests, and manual dispatches. It installs Android SDK 37, runs `:app:lintDebug`, builds debug and unsigned release APKs, and verifies the module APK metadata.
+- [`.github/workflows/release.yml`](.github/workflows/release.yml) — runs on `v*` tag pushes (or `workflow_dispatch` with a tag). It checks out the tag, verifies the tracked `dist/TelegramBoost-v<version>.apk` checksum, and publishes a GitHub Release with the APK and `.sha256` asset. It does not rebuild or modify `dist/`.
+
+Release signing remains a local step via `keystore.properties`; the workflows do not store the signing key.
 
 ## Build
 
@@ -222,7 +227,9 @@ Without arguments the script uses `./Telegram - v13.4.6.apk` and `app/build/outp
 
 ```text
 .
-├── .github/workflows/ci.yml            # Build & lint CI (no publishing)
+├── .github/workflows/
+│   ├── ci.yml                          # Build & lint CI (no publishing)
+│   └── release.yml                     # Publish GitHub Release from tagged dist APK
 ├── app/
 │   ├── build.gradle.kts
 │   ├── libs/api-82.jar                 # compileOnly: Xposed API 82
