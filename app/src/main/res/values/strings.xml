@@ -8,14 +8,14 @@
     <string name="page_more">More</string>
 
     <string name="hero_badge">LSPOSED</string>
-    <string name="hero_status_ready">Ready</string>
+    <string name="hero_status_authorized">Authorized</string>
     <string name="hero_status_not_found">Not found</string>
     <string name="hero_status_checking">Checking…</string>
-    <string name="hero_status_not_authorized">Not authorized</string>
+    <string name="hero_status_unconfirmed">Not confirmed</string>
     <string name="hero_subtitle_telegram">Telegram %1$s (%2$d)</string>
     <string name="hero_subtitle_install">Install Telegram Android %1$s</string>
-    <string name="hero_subtitle_checking">Verifying LSPosed scope</string>
-    <string name="hero_subtitle_not_authorized">Enable module and scope Telegram in LSPosed, then restart Telegram</string>
+    <string name="hero_subtitle_checking">Confirming LSPosed scope</string>
+    <string name="hero_subtitle_unconfirmed">Enable module and scope Telegram in LSPosed, then restart Telegram</string>
 
     <string name="home_stat_requests">Max requests</string>
     <string name="home_stat_window">Large-file window</string>

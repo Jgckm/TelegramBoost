@@ -130,7 +130,11 @@ private fun BoostScreen() {
     var tier by remember { mutableIntStateOf(BoostPrefs.getTier(context)) }
     var status by remember { mutableStateOf(telegramStatus(context)) }
     var autoCheck by remember { mutableStateOf(BoostPrefs.isAutoCheckUpdateEnabled(context)) }
-    var hookActive by remember { mutableStateOf<Boolean?>(null) }
+    var hookActive by remember {
+        mutableStateOf<Boolean?>(
+            if (BoostPrefs.getHookLastSeen(context) > 0L) true else null,
+        )
+    }
     var hookCheckJob by remember { mutableStateOf<Job?>(null) }
     val (ownVersionName, ownVersionCode) = remember { UpdateChecker.currentVersion(context) }
     var updateState by remember {
@@ -189,7 +193,8 @@ private fun BoostScreen() {
         if (status.versionName == null) {
             hookActive = null
         } else {
-            hookActive = null
+            val previouslyConfirmed = BoostPrefs.getHookLastSeen(context) > 0L
+            hookActive = if (previouslyConfirmed) true else null
             val startedAt = System.currentTimeMillis()
             TelegramSupport.PACKAGES.forEach { packageName ->
                 context.sendBroadcast(
@@ -197,8 +202,9 @@ private fun BoostScreen() {
                 )
             }
             hookCheckJob = scope.launch {
-                delay(1_200)
-                hookActive = BoostPrefs.getHookLastSeen(context) >= startedAt
+                delay(1_500)
+                val confirmedNow = BoostPrefs.getHookLastSeen(context) >= startedAt
+                hookActive = confirmedNow || previouslyConfirmed
             }
         }
     }
@@ -470,15 +476,15 @@ private data class HeroPalette(
 private enum class HeroState {
     NOT_FOUND,
     CHECKING,
-    NOT_AUTHORIZED,
-    READY,
+    UNCONFIRMED,
+    AUTHORIZED,
 }
 
 private fun heroState(status: TelegramStatus, hookActive: Boolean?): HeroState = when {
     status.versionName == null -> HeroState.NOT_FOUND
-    hookActive == true -> HeroState.READY
+    hookActive == true -> HeroState.AUTHORIZED
     hookActive == null -> HeroState.CHECKING
-    else -> HeroState.NOT_AUTHORIZED
+    else -> HeroState.UNCONFIRMED
 }
 
 private fun heroPalette(state: HeroState, dark: Boolean): HeroPalette = when (state) {
@@ -501,7 +507,7 @@ private fun heroPalette(state: HeroState, dark: Boolean): HeroPalette = when (st
             iconRes = R.drawable.ic_error_circle,
         )
     }
-    HeroState.READY -> if (dark) {
+    HeroState.AUTHORIZED -> if (dark) {
         HeroPalette(
             background = Color(0xFF1A3825),
             content = Color(0xFFEAF7ED),
@@ -539,7 +545,7 @@ private fun heroPalette(state: HeroState, dark: Boolean): HeroPalette = when (st
             iconRes = R.drawable.ic_update,
         )
     }
-    HeroState.NOT_AUTHORIZED,
+    HeroState.UNCONFIRMED,
     -> if (dark) {
         HeroPalette(
             background = Color(0xFF3A2D18),
@@ -579,12 +585,12 @@ private fun HeroCard(status: TelegramStatus, hookActive: Boolean?) {
             statusTitle = stringResource(R.string.hero_status_checking)
             statusSubtitle = stringResource(R.string.hero_subtitle_checking)
         }
-        HeroState.NOT_AUTHORIZED -> {
-            statusTitle = stringResource(R.string.hero_status_not_authorized)
-            statusSubtitle = stringResource(R.string.hero_subtitle_not_authorized)
+        HeroState.UNCONFIRMED -> {
+            statusTitle = stringResource(R.string.hero_status_unconfirmed)
+            statusSubtitle = stringResource(R.string.hero_subtitle_unconfirmed)
         }
-        HeroState.READY -> {
-            statusTitle = stringResource(R.string.hero_status_ready)
+        HeroState.AUTHORIZED -> {
+            statusTitle = stringResource(R.string.hero_status_authorized)
             statusSubtitle = stringResource(
                 R.string.hero_subtitle_telegram,
                 status.versionName.orEmpty(),
@@ -637,7 +643,7 @@ private fun HeroCard(status: TelegramStatus, hookActive: Boolean?) {
                 text = statusSubtitle,
                 style = MiuixTheme.textStyles.body2.copy(
                     fontSize = 14.sp,
-                    fontFamily = if (state == HeroState.READY) {
+                    fontFamily = if (state == HeroState.AUTHORIZED) {
                         FontFamily.Monospace
                     } else {
                         FontFamily.Default
