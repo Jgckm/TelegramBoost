@@ -17,3 +17,9 @@ local.properties
 *.log
 *.tmp
 .DS_Store
+
+# Signing secrets (never commit)
+keystore.properties
+*.jks
+*.keystore
+*.p12

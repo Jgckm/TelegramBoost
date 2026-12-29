@@ -4,7 +4,7 @@
 
 <p align="center">
   <a href="LICENSE"><img alt="License: GPL-3.0-or-later" src="https://img.shields.io/badge/License-GPLv3-blue?style=flat-square"></a>
-  <a href="dist/TelegramBoost-v1.2.0.apk"><img alt="Version: 1.2.0" src="https://img.shields.io/badge/Version-1.2.0-orange?style=flat-square"></a>
+  <a href="dist/TelegramBoost-v1.2.1.apk"><img alt="Version: 1.2.1" src="https://img.shields.io/badge/Version-1.2.1-orange?style=flat-square"></a>
   <img alt="Telegram 13.4.6" src="https://img.shields.io/badge/Telegram-13.4.6-26A5E4?style=flat-square&amp;logo=telegram&amp;logoColor=white">
   <img alt="Android 12L+" src="https://img.shields.io/badge/Android-12L%2B-3DDC84?style=flat-square&amp;logo=android&amp;logoColor=white">
   <img alt="LSPosed module" src="https://img.shields.io/badge/LSPosed-module-FF6B6B?style=flat-square">
@@ -66,8 +66,8 @@
 ## 安装
 
 > [!TIP]
-> **下载：** [TelegramBoost-v1.2.0.apk](dist/TelegramBoost-v1.2.0.apk)  
-> **SHA-256：** `ca685866ef725bce5be8a3ec8502e289d34ad752d61d408a516ab067fe5f80fa`
+> **下载：** [TelegramBoost-v1.2.1.apk](dist/TelegramBoost-v1.2.1.apk)  
+> **SHA-256：** `a5c80733a9558382e68efa7b4f7d745444931c96f332d5695086d89816333eb8`
 
 **环境要求**
 
@@ -77,7 +77,7 @@
 
 **步骤**
 
-1. 安装 `dist/TelegramBoost-v1.2.0.apk`，或自行构建 debug APK：`./gradlew :app:assembleDebug`。
+1. 安装 `dist/TelegramBoost-v1.2.1.apk`，或自行构建 debug APK：`./gradlew :app:assembleDebug`。
 2. 打开 **LSPosed Manager → 模块**，启用 **TelegramBoost**，并在作用域中勾选 **Telegram**（`org.telegram.messenger` 或 `org.telegram.messenger.web`）。
 3. 强制停止并重新打开 Telegram；首次启用作用域后建议重启一次。
 4. 打开 **TelegramBoost**，选择 **Tier 1 / Tier 2 / Tier 3**。
@@ -148,7 +148,23 @@ export ANDROID_HOME=/path/to/android-sdk
 ```
 
 > [!NOTE]
-> 当前 `release` 使用 Android 调试密钥签名，便于直接安装测试；公开分发前请把 `app/build.gradle.kts` 中的 `signingConfig` 换成你自己的签名配置。工程刻意未启用 R8，避免 Compose / Miuix 运行期缺类。
+> 存在 `keystore.properties` 时，`release` 使用其中的密钥签名；否则 `assembleRelease` 产出未签名 APK。debug 构建仍使用 Android 调试密钥。工程刻意未启用 R8，避免 Compose / Miuix 运行期缺类。
+
+## 签名
+
+Release 构建使用仓库根目录下 `keystore.properties` 中配置的密钥签名（该文件已被 git 忽略；模板：[keystore.properties.example](keystore.properties.example)）：
+
+```properties
+storeFile=/absolute/path/to/telegramboost-release.jks
+storePassword=...
+keyAlias=telegramboost
+keyPassword=...
+```
+
+`app/build.gradle.kts` 在该文件存在时启用 v2/v3 签名。keystore 与密码不会存入本仓库；请妥善备份，丢失密钥后未来版本将无法作为更新安装。
+
+> [!IMPORTANT]
+> v1.2.1 从 Android Debug 密钥切换为 release 密钥。Android 不允许跨签名密钥覆盖安装，因此安装 v1.2.1 前请先卸载之前用 debug 密钥签名的 TelegramBoost（挡位设置会恢复默认）。当前签名证书 SHA-256：`beb5b56177724da23775b2272efcd174fdd9901a25d9fa6207099e1b88358f52`。
 
 ## 验证
 
@@ -156,7 +172,7 @@ export ANDROID_HOME=/path/to/android-sdk
 | --- | --- |
 | 构建与 lint | ✅ `assembleDebug`、`assembleRelease`、`lintDebug` |
 | 目标布局 | ✅ `python3 tools/verify_targets.py` → `PASS`（Play 与官网构建） |
-| APK 元数据 | ✅ Xposed 元数据、`xposed_init`、v2 签名 |
+| APK 元数据 | ✅ Xposed 元数据、`xposed_init`、release 密钥 v2/v3 签名 |
 | 模拟器（Android 16） | ✅ 英文 / 中文界面、检查更新、挡位切换、SharedPreferences 写入、返回前台刷新 |
 | 真机 LSPosed | ✅ 已真机验证可正常使用 |
 
@@ -170,6 +186,7 @@ python3 tools/verify_targets.py [path/to/Telegram.apk] [--module module.apk]
 <summary><b>详细验证记录</b></summary>
 
 - REA 确认 Play 的 `j74.q()`/`j74.r()` 与官网的 `l74.q()`/`l74.r()` 均为 `()V`；`ConnectionsManager.init` 为 `(III` + 9 个 `String` + `IJZZ)V`；DEX 字段类型为 `f:Z, g:B, k0:I, j0:I, j:Z, r0:Z, e:Z, y:Z, n:I, o:B, p:B, q:I, J:I`；`tools/verify_targets.py` 对两个构建均通过。
+- 签名：`apksigner verify` 通过 v2/v3 方案；签名者为 release 证书（`CN=TelegramBoost, OU=Open Source, O=TelegramBoost, C=CN`，SHA-256 `beb5b561...`），不是 Android Debug 证书。
 - 模拟器：APK 安装成功、`MainActivity` 启动、英文 Miuix 界面正常渲染；执行 `adb shell cmd locale set-app-locales dev.jgckm.telegramboost --user 0 --locales zh-CN` 后全部文案切换为简体中文；检查更新可读取 `update.json` 并显示预期状态；选择 Tier 3 写入 `shared_prefs/boost_settings.xml` 的 `<int name="tier" value="2" />`；安装/卸载临时假 Telegram 包并返回前台时状态卡在 `ON_RESUME` 正确刷新。
 - 提供的 Telegram APK 是缺少 ABI/density split 的 base split，安装报 `INSTALL_FAILED_MISSING_SPLIT`，因此未能在模拟器上完成 LSPosed 进程内运行验证。
 - 真机验证：已在安装 Telegram 13.4.6 Play 构建（74211）与 LSPosed 的真实设备上确认可正常使用（维护者反馈）；未记录量化测速数据与完整 logcat。
@@ -190,10 +207,10 @@ python3 tools/verify_targets.py [path/to/Telegram.apk] [--module module.apk]
 
 ## 版本控制
 
-- 默认分支：`main`；当前发布标签：`v1.2.0`。
-- 版本号规则：每次发布递增 `versionCode`（v1.0.0 为 1，v1.1.0 为 2，v1.2.0 为 3），`versionName` 采用语义化版本。
-- 跟踪：源码、Gradle wrapper、`app/libs/api-82.jar`、文档、校验脚本、`update.json`、`dist/TelegramBoost-v1.2.0.apk` 及其 `.sha256`。
-- 忽略：`build/`、`app/build/`、`.gradle/`、`.kotlin/`、`local.properties`、`.rea/` 和用户提供的 `Telegram - v13.4.6.apk` 样本。
+- 默认分支：`main`；当前发布标签：`v1.2.1`。
+- 版本号规则：每次发布递增 `versionCode`（v1.0.0 为 1，v1.1.0 为 2，v1.2.0 为 3，v1.2.1 为 4），`versionName` 采用语义化版本。
+- 跟踪：源码、Gradle wrapper、`app/libs/api-82.jar`、文档、校验脚本、`update.json`、`keystore.properties.example`、`dist/TelegramBoost-v1.2.1.apk` 及其 `.sha256`。
+- 忽略：`build/`、`app/build/`、`.gradle/`、`.kotlin/`、`local.properties`、`.rea/`、`keystore.properties`、`*.jks`、`*.keystore`、`*.p12` 和用户提供的 `Telegram - v13.4.6.apk` 样本。
 
 <details>
 <summary><b>工程结构</b></summary>
@@ -223,8 +240,9 @@ python3 tools/verify_targets.py [path/to/Telegram.apk] [--module module.apk]
 │   └── ui-tier1.png                    # Miuix 界面截图（英文）
 ├── tools/verify_targets.py             # 目标 DEX 布局与模块 APK 校验
 ├── update.json                         # 手动更新清单（不使用 CI）
-├── dist/TelegramBoost-v1.2.0.apk       # 已构建的 release APK
+├── dist/TelegramBoost-v1.2.1.apk       # 已构建的 release APK
 ├── LICENSE                             # GPL-3.0-or-later
+├── keystore.properties.example         # release 签名模板（真实文件已被 git 忽略）
 ├── DISCLAIMER.md / DISCLAIMER.zh-CN.md
 ├── THIRD_PARTY_NOTICES.md / THIRD_PARTY_NOTICES.zh-CN.md
 ├── licenses/Apache-2.0.txt

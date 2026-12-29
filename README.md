@@ -4,7 +4,7 @@
 
 <p align="center">
   <a href="LICENSE"><img alt="License: GPL-3.0-or-later" src="https://img.shields.io/badge/License-GPLv3-blue?style=flat-square"></a>
-  <a href="dist/TelegramBoost-v1.2.0.apk"><img alt="Version: 1.2.0" src="https://img.shields.io/badge/Version-1.2.0-orange?style=flat-square"></a>
+  <a href="dist/TelegramBoost-v1.2.1.apk"><img alt="Version: 1.2.1" src="https://img.shields.io/badge/Version-1.2.1-orange?style=flat-square"></a>
   <img alt="Telegram 13.4.6" src="https://img.shields.io/badge/Telegram-13.4.6-26A5E4?style=flat-square&amp;logo=telegram&amp;logoColor=white">
   <img alt="Android 12L+" src="https://img.shields.io/badge/Android-12L%2B-3DDC84?style=flat-square&amp;logo=android&amp;logoColor=white">
   <img alt="LSPosed module" src="https://img.shields.io/badge/LSPosed-module-FF6B6B?style=flat-square">
@@ -66,8 +66,8 @@
 ## Installation
 
 > [!TIP]
-> **Download:** [TelegramBoost-v1.2.0.apk](dist/TelegramBoost-v1.2.0.apk)  
-> **SHA-256:** `ca685866ef725bce5be8a3ec8502e289d34ad752d61d408a516ab067fe5f80fa`
+> **Download:** [TelegramBoost-v1.2.1.apk](dist/TelegramBoost-v1.2.1.apk)  
+> **SHA-256:** `a5c80733a9558382e68efa7b4f7d745444931c96f332d5695086d89816333eb8`
 
 **Requirements**
 
@@ -77,7 +77,7 @@
 
 **Steps**
 
-1. Install `dist/TelegramBoost-v1.2.0.apk`, or build a debug APK with `./gradlew :app:assembleDebug`.
+1. Install `dist/TelegramBoost-v1.2.1.apk`, or build a debug APK with `./gradlew :app:assembleDebug`.
 2. Open **LSPosed Manager → Modules**, enable **TelegramBoost**, and check **Telegram** (`org.telegram.messenger` or `org.telegram.messenger.web`) in its scope.
 3. Force stop Telegram and reopen it. A reboot is recommended after enabling the scope for the first time.
 4. Open **TelegramBoost** and select **Tier 1**, **Tier 2**, or **Tier 3**.
@@ -148,7 +148,23 @@ export ANDROID_HOME=/path/to/android-sdk
 ```
 
 > [!NOTE]
-> The current `release` build is signed with the Android debug key for easy testing. Replace `signingConfig` in `app/build.gradle.kts` with your own signing configuration before public distribution. R8/minification is intentionally disabled to avoid Compose/Miuix runtime class-removal issues.
+> `release` uses the keystore from `keystore.properties` when present; without it, `assembleRelease` produces an unsigned APK. Debug builds still use the Android debug key. R8/minification is intentionally disabled to avoid Compose/Miuix runtime class-removal issues.
+
+## Signing
+
+Release builds are signed with the key configured in `keystore.properties` at the repository root (gitignored; template: [keystore.properties.example](keystore.properties.example)):
+
+```properties
+storeFile=/absolute/path/to/telegramboost-release.jks
+storePassword=...
+keyAlias=telegramboost
+keyPassword=...
+```
+
+`app/build.gradle.kts` enables v2/v3 signing when this file exists. The keystore and passwords are never stored in this repository. Keep a secure backup: if the key is lost, future versions cannot be installed as updates.
+
+> [!IMPORTANT]
+> v1.2.1 switches from the Android Debug key to a release key. Android refuses to update an app across signing keys, so uninstall any previous debug-signed TelegramBoost before installing v1.2.1 (the tier preference resets to default). Current signer certificate SHA-256: `beb5b56177724da23775b2272efcd174fdd9901a25d9fa6207099e1b88358f52`.
 
 ## Verification
 
@@ -156,7 +172,7 @@ export ANDROID_HOME=/path/to/android-sdk
 | --- | --- |
 | Build & lint | ✅ `assembleDebug`, `assembleRelease`, `lintDebug` |
 | Target layout | ✅ `python3 tools/verify_targets.py` → `PASS` (Play and website builds) |
-| APK metadata | ✅ Xposed metadata, `xposed_init`, v2 signature |
+| APK metadata | ✅ Xposed metadata, `xposed_init`, release-key v2/v3 signature |
 | Emulator (Android 16) | ✅ English / zh-CN UI, update check, tier switch, prefs write, resume refresh |
 | Physical-device LSPosed | ✅ Verified working on a real device |
 
@@ -170,6 +186,7 @@ Without arguments the script uses `./Telegram - v13.4.6.apk` and `app/build/outp
 <summary><b>Detailed verification notes</b></summary>
 
 - REA confirms `j74.q()`/`j74.r()` (Play) and `l74.q()`/`l74.r()` (website) are `()V`; `ConnectionsManager.init` is `(III` + 9 `String` + `IJZZ)V`; DEX field types are `f:Z, g:B, k0:I, j0:I, j:Z, r0:Z, e:Z, y:Z, n:I, o:B, p:B, q:I, J:I`. `tools/verify_targets.py` passes for both builds.
+- Signing: `apksigner verify` passes with v2/v3 schemes; the signer is a release certificate (`CN=TelegramBoost, OU=Open Source, O=TelegramBoost, C=CN`, SHA-256 `beb5b561...`), not the Android Debug certificate.
 - Emulator: APK installs, `MainActivity` launches, and the English Miuix UI renders. `adb shell cmd locale set-app-locales dev.jgckm.telegramboost --user 0 --locales zh-CN` switches every string to Simplified Chinese. The update check fetches `update.json` and reports the expected status. Selecting Tier 3 writes `<int name="tier" value="2" />` to `shared_prefs/boost_settings.xml`. Installing/removing a fake Telegram package and returning to the app refreshes the status card on resume.
 - The provided Telegram APK is a base split without ABI/density splits; installing it fails with `INSTALL_FAILED_MISSING_SPLIT`, so LSPosed in-process runtime verification could not be performed in the emulator.
 - Real-device verification: confirmed working on a physical device with the Telegram 13.4.6 Play build (74211) and LSPosed (maintainer report). Quantitative speed benchmarks and saved logcat were not recorded.
@@ -190,10 +207,10 @@ Without arguments the script uses `./Telegram - v13.4.6.apk` and `app/build/outp
 
 ## Version Control
 
-- Default branch: `main`; current release tag: `v1.2.0`.
-- Versioning: `versionCode` increases monotonically on every release (`1` for v1.0.0, `2` for v1.1.0, `3` for v1.2.0); `versionName` follows Semantic Versioning.
-- Tracked: source, Gradle wrapper, `app/libs/api-82.jar`, documentation, verification script, `update.json`, `dist/TelegramBoost-v1.2.0.apk` and its `.sha256`.
-- Ignored: `build/`, `app/build/`, `.gradle/`, `.kotlin/`, `local.properties`, `.rea/`, and the user-supplied `Telegram - v13.4.6.apk` sample.
+- Default branch: `main`; current release tag: `v1.2.1`.
+- Versioning: `versionCode` increases monotonically on every release (`1` for v1.0.0, `2` for v1.1.0, `3` for v1.2.0, `4` for v1.2.1); `versionName` follows Semantic Versioning.
+- Tracked: source, Gradle wrapper, `app/libs/api-82.jar`, documentation, verification script, `update.json`, `keystore.properties.example`, `dist/TelegramBoost-v1.2.1.apk` and its `.sha256`.
+- Ignored: `build/`, `app/build/`, `.gradle/`, `.kotlin/`, `local.properties`, `.rea/`, `keystore.properties`, `*.jks`, `*.keystore`, `*.p12`, and the user-supplied `Telegram - v13.4.6.apk` sample.
 
 <details>
 <summary><b>Project structure</b></summary>
@@ -223,8 +240,9 @@ Without arguments the script uses `./Telegram - v13.4.6.apk` and `app/build/outp
 │   └── ui-tier1.png                    # Miuix UI screenshot (English)
 ├── tools/verify_targets.py             # Target DEX layout + module APK check
 ├── update.json                         # Manual update manifest (no CI)
-├── dist/TelegramBoost-v1.2.0.apk       # Built release APK
+├── dist/TelegramBoost-v1.2.1.apk       # Built release APK
 ├── LICENSE                             # GPL-3.0-or-later
+├── keystore.properties.example         # Release signing template (real file is gitignored)
 ├── DISCLAIMER.md / DISCLAIMER.zh-CN.md
 ├── THIRD_PARTY_NOTICES.md / THIRD_PARTY_NOTICES.zh-CN.md
 ├── licenses/Apache-2.0.txt
