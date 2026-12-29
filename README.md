@@ -151,6 +151,13 @@ export ANDROID_HOME=~/path/to/android-sdk
 python3 tools/verify_targets.py /path/to/"Telegram - v13.4.6.apk"
 ```
 
+## 开源协议与免责声明
+
+- 本项目以 **GNU General Public License v3.0 or later** 开源，全文见 [LICENSE](LICENSE)。
+- 使用前请阅读 [DISCLAIMER.md](DISCLAIMER.md)；其中说明了项目性质、无担保、责任限制及合规义务。
+- 第三方组件许可见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)，Apache-2.0 全文见 [licenses/Apache-2.0.txt](licenses/Apache-2.0.txt)。
+- 本项目与 Telegram、LSPosed、小米 / HyperOS、Miuix 均无隶属、合作或官方认可关系。
+
 ## 安装与验证
 
 预构建 APK：[dist/TelegramBoost-v1.0.0.apk](dist/TelegramBoost-v1.0.0.apk)（SHA-256 `9ae0acbb712952fea6e63ac52ce0d1d0365c2669903f2fbc8e91ad9a0373a952`）。
