@@ -123,14 +123,22 @@ The obfuscated class appears as `defpackage.j74` in JADX, but its actual DEX nam
 
 ## Update Checking
 
-The **Check for updates** card in the app fetches [update.json](update.json) from the `main` branch over HTTPS, compares its `versionCode` with the installed app, and — when a newer version exists — shows the release notes and opens `apkUrl` for the APK download. Release builds are prepared by bumping the app version, updating `update.json`, committing, and pushing a `v*` tag. The Release workflow builds and signs the APK in CI, verifies the signature, and publishes a GitHub Release with the APK and `.sha256` attached; `apkUrl` points to the release download URL. No `dist/` directory is tracked.
+The **Check for updates** card fetches the latest release metadata from:
+
+```text
+https://github.com/Jgckm/TelegramBoost/releases/latest/download/update.json
+```
+
+It compares `versionCode` with the installed app and, when a newer version exists, shows the release notes and opens `apkUrl`. Release builds are prepared by bumping the app version, committing, and pushing a `v*` tag. The Release workflow builds and signs the APK in CI, verifies the signature, generates `update.json` from the built APK, and publishes a GitHub Release with the APK, `.sha256`, and `update.json` attached.
+
+The repository-root [update.json](update.json) is kept as a legacy manifest for app versions 1.2.1 and older; versions 1.2.2 and newer read the Release asset, so future releases do not require editing the repository file.
 
 ## CI
 
 GitHub Actions has two workflows:
 
 - [`.github/workflows/ci.yml`](.github/workflows/ci.yml) — runs on pushes to `main`, pull requests, and manual dispatches. It installs Android SDK 37, runs `:app:lintDebug`, builds debug and unsigned release APKs, and verifies the module APK metadata.
-- [`.github/workflows/release.yml`](.github/workflows/release.yml) — runs on `v*` tag pushes (or `workflow_dispatch` with a tag). It checks out the tag, builds and signs the release APK with repository secrets, verifies the non-debug certificate, and publishes a GitHub Release with the APK and `.sha256` asset.
+- [`.github/workflows/release.yml`](.github/workflows/release.yml) — runs on `v*` tag pushes (or `workflow_dispatch` with a tag). It checks out the tag, builds and signs the release APK with repository secrets, verifies the non-debug certificate, generates `update.json`, and publishes a GitHub Release with the APK, `.sha256`, and `update.json` assets.
 
 Release signing uses repository Actions secrets (`KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`); local builds use `keystore.properties`.
 
@@ -222,8 +230,8 @@ Without arguments the script uses `./Telegram - v13.4.6.apk` and `app/build/outp
 
 ## Version Control
 
-- Default branch: `main`; current release tag: `v1.2.1`.
-- Versioning: `versionCode` increases monotonically on every release (`1` for v1.0.0, `2` for v1.1.0, `3` for v1.2.0, `4` for v1.2.1); `versionName` follows Semantic Versioning.
+- Default branch: `main`; current release tag: `v1.2.2`.
+- Versioning: `versionCode` increases monotonically on every release (`1` for v1.0.0, `2` for v1.1.0, `3` for v1.2.0, `4` for v1.2.1, `5` for v1.2.2); `versionName` follows Semantic Versioning.
 - Tracked: source, Gradle wrapper, `app/libs/api-82.jar`, documentation, verification script, `update.json`, `keystore.properties.example`.
 - Ignored: `build/`, `app/build/`, `dist/`, `.gradle/`, `.kotlin/`, `local.properties`, `.rea/`, `keystore.properties`, `*.jks`, `*.keystore`, `*.p12`, and the user-supplied `Telegram - v13.4.6.apk` sample.
 - Release APKs are attached to GitHub Releases instead of being committed; `dist/` is gitignored.
@@ -258,7 +266,7 @@ Without arguments the script uses `./Telegram - v13.4.6.apk` and `app/build/outp
 │   ├── codex-review-round*.txt
 │   └── ui-tier1.png                    # Miuix UI screenshot (English)
 ├── tools/verify_targets.py             # Target DEX layout + module APK check
-├── update.json                         # In-app update manifest (apkUrl -> GitHub Release)
+├── update.json                         # Legacy update manifest for <= 1.2.1 (new clients read Release asset)
 ├── LICENSE                             # GPL-3.0-or-later
 ├── keystore.properties.example         # Release signing template (real file is gitignored)
 ├── DISCLAIMER.md / DISCLAIMER.zh-CN.md

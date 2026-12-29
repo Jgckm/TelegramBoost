@@ -123,14 +123,22 @@ TelegramBoost 基于对 `Telegram - v13.4.6.apk`（Play 构建，SHA-256 `7c2e31
 
 ## 检查更新
 
-应用内的 **检查更新** 卡片会从 `main` 分支通过 HTTPS 读取 [update.json](update.json)，与已安装应用的 `versionCode` 比较；发现新版本时显示更新说明，并可点击 `apkUrl` 下载 APK。发布时递增版本号、更新 `update.json`、提交并推送 `v*` 标签；Release 工作流会在 CI 中构建并签名 APK、校验签名，然后发布附带 APK 与 `.sha256` 的 GitHub Release；`apkUrl` 指向 Release 下载地址。仓库不再跟踪 `dist/`。
+应用内的 **检查更新** 卡片会从以下地址读取最新 Release 元数据：
+
+```text
+https://github.com/Jgckm/TelegramBoost/releases/latest/download/update.json
+```
+
+它会与已安装应用的 `versionCode` 比较；发现新版本时显示更新说明并可打开 `apkUrl`。发布时递增版本号、提交并推送 `v*` 标签；Release 工作流会在 CI 中构建并签名 APK、校验签名、从构建出的 APK 生成 `update.json`，然后发布附带 APK、`.sha256` 与 `update.json` 的 GitHub Release。
+
+仓库根目录的 [update.json](update.json) 作为 1.2.1 及更早版本的兼容清单保留；1.2.2 及以后版本读取 Release 资产，因此后续发版不再需要修改仓库文件。
 
 ## CI
 
 GitHub Actions 包含两个工作流：
 
 - [`.github/workflows/ci.yml`](.github/workflows/ci.yml) — 在推送到 `main`、Pull Request 和手动触发时运行：安装 Android SDK 37，执行 `:app:lintDebug`，构建 debug 与未签名 release APK，并校验模块 APK 元数据。
-- [`.github/workflows/release.yml`](.github/workflows/release.yml) — 在推送 `v*` 标签（或通过 `workflow_dispatch` 指定标签）时运行：检出该标签，使用仓库 Secrets 构建并签名 release APK，校验签名不是 Android Debug 证书，然后发布附带 APK 与 `.sha256` 的 GitHub Release。
+- [`.github/workflows/release.yml`](.github/workflows/release.yml) — 在推送 `v*` 标签（或通过 `workflow_dispatch` 指定标签）时运行：检出该标签，使用仓库 Secrets 构建并签名 release APK，校验签名不是 Android Debug 证书，生成 `update.json`，然后发布附带 APK、`.sha256` 与 `update.json` 的 GitHub Release。
 
 Release 签名使用仓库 Actions Secrets（`KEYSTORE_BASE64`、`KEYSTORE_PASSWORD`、`KEY_ALIAS`、`KEY_PASSWORD`）；本地构建使用 `keystore.properties`。
 
@@ -222,8 +230,8 @@ python3 tools/verify_targets.py [path/to/Telegram.apk] [--module module.apk]
 
 ## 版本控制
 
-- 默认分支：`main`；当前发布标签：`v1.2.1`。
-- 版本号规则：每次发布递增 `versionCode`（v1.0.0 为 1，v1.1.0 为 2，v1.2.0 为 3，v1.2.1 为 4），`versionName` 采用语义化版本。
+- 默认分支：`main`；当前发布标签：`v1.2.2`。
+- 版本号规则：每次发布递增 `versionCode`（v1.0.0 为 1，v1.1.0 为 2，v1.2.0 为 3，v1.2.1 为 4，v1.2.2 为 5），`versionName` 采用语义化版本。
 - 跟踪：源码、Gradle wrapper、`app/libs/api-82.jar`、文档、校验脚本、`update.json`、`keystore.properties.example`。
 - 忽略：`build/`、`app/build/`、`dist/`、`.gradle/`、`.kotlin/`、`local.properties`、`.rea/`、`keystore.properties`、`*.jks`、`*.keystore`、`*.p12` 和用户提供的 `Telegram - v13.4.6.apk` 样本。
 - Release APK 通过 GitHub Releases 分发，不再提交到仓库；`dist/` 已加入 `.gitignore`。
@@ -258,7 +266,7 @@ python3 tools/verify_targets.py [path/to/Telegram.apk] [--module module.apk]
 │   ├── codex-review-round*.txt
 │   └── ui-tier1.png                    # Miuix 界面截图（英文）
 ├── tools/verify_targets.py             # 目标 DEX 布局与模块 APK 校验
-├── update.json                         # 应用内更新清单（apkUrl -> GitHub Release）
+├── update.json                         # 兼容 <= 1.2.1 的旧更新清单（新版本读取 Release 资产）
 ├── LICENSE                             # GPL-3.0-or-later
 ├── keystore.properties.example         # release 签名模板（真实文件已被 git 忽略）
 ├── DISCLAIMER.md / DISCLAIMER.zh-CN.md

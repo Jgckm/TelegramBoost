@@ -31,7 +31,7 @@ sealed interface UpdateResult {
 
 object UpdateChecker {
     const val UPDATE_JSON_URL =
-        "https://raw.githubusercontent.com/Jgckm/TelegramBoost/main/update.json"
+        "https://github.com/Jgckm/TelegramBoost/releases/latest/download/update.json"
 
     @Suppress("DEPRECATION")
     fun currentVersion(context: Context): Pair<String, Long> {

@@ -78,6 +78,7 @@ jobs:
 
       - name: Prepare and verify release assets
         run: |
+          TAG="${{ steps.resolve.outputs.tag }}"
           VERSION="${{ steps.resolve.outputs.version }}"
           SOURCE="app/build/outputs/apk/release/app-release.apk"
           test -f "$SOURCE"
@@ -92,6 +93,41 @@ jobs:
           cp "$SOURCE" "$ASSET"
           sha256sum "$ASSET" > "${ASSET}.sha256"
           cat "${ASSET}.sha256"
+          AAPT2="$(find "${ANDROID_SDK_ROOT:-${ANDROID_HOME}}" -path '*/build-tools/*/aapt2' | sort | tail -n 1)"
+          BADGING="$("$AAPT2" dump badging "$SOURCE")"
+          VERSION_NAME="$(printf '%s\n' "$BADGING" | sed -n "s/^package:.*versionName='\([^']*\)'.*/\1/p" | head -n 1)"
+          VERSION_CODE="$(printf '%s\n' "$BADGING" | sed -n "s/^package:.*versionCode='\([^']*\)'.*/\1/p" | head -n 1)"
+          test -n "$VERSION_NAME"
+          test -n "$VERSION_CODE"
+          if [ "$VERSION_NAME" != "$VERSION" ]; then
+            echo "::error::APK versionName $VERSION_NAME does not match tag $TAG"
+            exit 1
+          fi
+          PREV="$(git describe --tags --abbrev=0 "${TAG}^" 2>/dev/null || true)"
+          if [ -n "$PREV" ]; then
+            RELEASE_NOTES="$(git log --no-merges --pretty=format:'%s' "${PREV}..${TAG}" | paste -sd '; ' -)"
+          else
+            RELEASE_NOTES="$(git log --no-merges --pretty=format:'%s' "${TAG}" | paste -sd '; ' -)"
+          fi
+          APK_URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/TelegramBoost-v${VERSION}.apk"
+          export VERSION_NAME VERSION_CODE APK_URL RELEASE_NOTES
+          python3 - <<'PY'
+          import datetime
+          import json
+          import os
+
+          data = {
+              "versionName": os.environ["VERSION_NAME"],
+              "versionCode": int(os.environ["VERSION_CODE"]),
+              "apkUrl": os.environ["APK_URL"],
+              "releaseNotes": os.environ["RELEASE_NOTES"],
+              "publishedAt": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d"),
+          }
+          with open("update.json", "w", encoding="utf-8") as f:
+              json.dump(data, f, ensure_ascii=False, indent=2)
+              f.write("\n")
+          PY
+          cat update.json
 
       - name: Publish Release
         env:
@@ -131,10 +167,10 @@ jobs:
           fi
 
           if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" "$APK" "$SHA" --clobber
+            gh release upload "$TAG" "$APK" "$SHA" update.json --clobber
             gh release edit "$TAG" --notes-file "$NOTES" "${LATEST_FLAG}"
           else
-            gh release create "$TAG" "$APK" "$SHA" \
+            gh release create "$TAG" "$APK" "$SHA" update.json \
               --title "TelegramBoost ${TAG}" \
               --notes-file "$NOTES" \
               --verify-tag \

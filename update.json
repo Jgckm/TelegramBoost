@@ -1,7 +1,7 @@
 {
-  "versionName": "1.2.1",
-  "versionCode": 4,
-  "apkUrl": "https://github.com/Jgckm/TelegramBoost/releases/download/v1.2.1/TelegramBoost-v1.2.1.apk",
-  "releaseNotes": "Release-signed build. Uninstall the previous debug-signed version first. Includes the in-app update checker and Play/website Telegram 13.4.6 support.",
+  "versionName": "1.2.2",
+  "versionCode": 5,
+  "apkUrl": "https://github.com/Jgckm/TelegramBoost/releases/download/v1.2.2/TelegramBoost-v1.2.2.apk",
+  "releaseNotes": "Reads update metadata from the latest GitHub Release asset. Release workflow builds, signs, and publishes the APK and update.json automatically.",
   "publishedAt": "2026-12-29"
 }
