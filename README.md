@@ -4,7 +4,7 @@
 
 <p align="center">
   <a href="LICENSE"><img alt="License: GPL-3.0-or-later" src="https://img.shields.io/badge/License-GPLv3-blue?style=flat-square"></a>
-  <a href="dist/TelegramBoost-v1.2.0.apk"><img alt="Version: 1.1.0" src="https://img.shields.io/badge/Version-1.2.0-orange?style=flat-square"></a>
+  <a href="dist/TelegramBoost-v1.2.0.apk"><img alt="Version: 1.2.0" src="https://img.shields.io/badge/Version-1.2.0-orange?style=flat-square"></a>
   <img alt="Telegram 13.4.6" src="https://img.shields.io/badge/Telegram-13.4.6-26A5E4?style=flat-square&amp;logo=telegram&amp;logoColor=white">
   <img alt="Android 12L+" src="https://img.shields.io/badge/Android-12L%2B-3DDC84?style=flat-square&amp;logo=android&amp;logoColor=white">
   <img alt="LSPosed module" src="https://img.shields.io/badge/LSPosed-module-FF6B6B?style=flat-square">
