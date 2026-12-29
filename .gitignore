@@ -1,0 +1,19 @@
+# Gradle / Android
+.gradle/
+.kotlin/
+build/
+app/build/
+local.properties
+*.iml
+.idea/
+
+# REA analysis workspace (large local evidence / decompiled sources)
+.rea/
+
+# User-supplied Telegram sample (third-party APK, not redistributed)
+/Telegram - v13.4.6.apk
+
+# Local logs / temporary files
+*.log
+*.tmp
+.DS_Store

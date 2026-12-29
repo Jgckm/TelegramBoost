@@ -1,0 +1,9 @@
+The chunk-size test is inverted relative to Telegram's 10 MiB file-size split, so the core large-file tier parameters are not applied. The verification script also has a false-positive target check.
+
+Full review comments:
+
+- [P1] Fix inverted large-file download classification — /tmp/tg-review/app/src/main/java/dev/jgckm/telegramboost/TelegramHook.kt:183-183
+  In Telegram 13.4.6, `j74.o()` sets `j0` to 32 KiB for known-size files >= 10 MiB and to `n` only below 10 MiB, so `chunk < 512 KiB` identifies the large-file path rather than the small-file path. Consequently real large downloads keep `f=true` with `k0=512` and ignore the selected 32/64 request and 512 KiB/1 MiB chunk settings, while eligible sub-10 MiB files take the count branch. Base this decision on the actual file-size branch and update `j0` if tier chunks are intended for files >= 10 MiB.
+
+- [P3] Match the full j74 identifier in APK validation — /tmp/tg-review/tools/verify_targets.py:188-188
+  Searching the raw DEX bytes for the three-character substring `j74` is not specific: the distributed APK already contains unrelated Compose symbols such as `...RE3cj74`, so this assertion still passes even if the hook target constant is removed. Match an exact DEX string or class descriptor, or another unique hook marker, so the script can detect regressions in this target.

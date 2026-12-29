@@ -1,0 +1,15 @@
+The hook leaves normal non-byte-budget downloads on Telegram's 2-connection pool despite advertising 8 connections for every tier. The documented install and verification paths also depend on artifacts absent from the change, and minor stale-state and verifier issues remain.
+
+Full review comments:
+
+- [P2] Set the 8-connection pool for unknown-size downloads — /tmp/tg-review/app/src/main/java/dev/jgckm/telegramboost/TelegramHook.kt:168-168
+  `q()` is also called for normal downloads whose size is unknown; in that case `j74.q()` leaves `f=false`, so this early return keeps `g` at its constructor default of 2 even though `r()` has raised the request limit to 32/64. Those files retain a 2-connection pool while the UI and README claim 8 connections for every tier; update `g` before branching on `f` since the `q()` path is already the regular-download path.
+
+- [P2] Commit the advertised APK artifacts or fix the instructions — /tmp/tg-review/README.md:112-117
+  The tree lists `dist/TelegramBoost-v1.0.0.apk` and `Telegram - v13.4.6.apk`, but neither exists in this change, so the installation link at line 146 is dead and `tools/verify_targets.py` aborts at `TARGET_APK.read_bytes()` on a clean checkout. Commit the artifacts where appropriate and make the sample APK path configurable, or replace these instructions.
+
+- [P3] Refresh Telegram status after the user returns — /tmp/tg-review/app/src/main/java/dev/jgckm/telegramboost/ui/BoostApp.kt:58-58
+  `telegramStatus(context)` is wrapped in `remember`, so it is evaluated only once for the lifetime of this Activity. If the user installs, updates, or uninstalls Telegram and returns while the Activity remains alive, the status card continues showing the old package state; recompute it on lifecycle resume instead of caching it permanently.
+
+- [P3] Verify the j74.q field used by the hook — /tmp/tg-review/tools/verify_targets.py:41-42
+  `TelegramHook` writes field `q` with `XposedHelpers.setIntField`, but `J74_FIELDS` omits it. After updating `TARGET_SHA256` for a future Telegram build, this verifier can print `PASS` even if `q` has become a non-int field and the hooks cannot apply the tier; add `q: I` to the verified field map.

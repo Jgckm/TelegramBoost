@@ -1,0 +1,12 @@
+The primary cross-process settings path is blocked by Android 11+ package visibility, so tier changes never reach the hook on supported Telegram builds. The patch also unintentionally alters the connection pool for excluded special operations and reports support using a weaker check than the hook itself.
+
+Full review comments:
+
+- [P1] Make tier settings reachable by Telegram on Android 11+ — /tmp/tg-review/app/src/main/java/dev/jgckm/telegramboost/RemoteSettings.kt:28-33
+  `RemoteSettings` runs inside Telegram and calls the module's `ContentProvider` by authority, but Android 11+ package visibility blocks resolving an unseen provider unless the calling app declares it in `<queries>`. Telegram 13.4.6 targets API 36 and has no such declaration (the module's own `<queries>` only gives the module visibility of Telegram), so the call fails as an unknown authority, is caught, and every download remains on the cached/default Tier 0. Replace this with a mechanism that does not depend on caller-side visibility, such as `XSharedPreferences`.
+
+- [P2] Restore the connection pool for special download operations — /tmp/tg-review/app/src/main/java/dev/jgckm/telegramboost/TelegramHook.kt:153-155
+  `j74` calls `r()` from its constructors before `j`/`r0`/`J`/`y` are assigned, so this check sees false and line 164 sets `g` to 8 even for stories, streams, and preloads. When `run()` calls `r()` again, Telegram resets `n/o/p/q` but not `g`, and this branch returns without restoring it, leaving those supposedly untouched paths on an 8-connection pool instead of the original 2. Restore or avoid the constructor-time `g` change for special operations.
+
+- [P3] Check Telegram's version code in the status card — /tmp/tg-review/app/src/main/java/dev/jgckm/telegramboost/ui/BoostApp.kt:54-55
+  `TelegramHook.isSupportedVersion()` requires both versionName `13.4.6` and versionCode `74211`, while this comparison uses only the version name returned by `telegramVersion()`. A build with that name but another version code is displayed as “版本匹配 · 模块可生效” even though hooks remain passive; read and compare `longVersionCode` as well.
