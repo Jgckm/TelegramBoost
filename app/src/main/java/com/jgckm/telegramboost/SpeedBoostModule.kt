@@ -1,4 +1,4 @@
-package dev.jgckm.telegramboost
+package com.jgckm.telegramboost
 
 import de.robv.android.xposed.IXposedHookLoadPackage
 import de.robv.android.xposed.callbacks.XC_LoadPackage

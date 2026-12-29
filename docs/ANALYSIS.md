@@ -166,7 +166,7 @@ The local `.rea/` directory retains the full Evidence bundles (`pkg-summary.json
 1. Use `rea search-android-classes` / grep for `TL_upload_getFile` to find the new `upload.getFile` request construction site and locate the new `FileLoadOperation` equivalent.
 2. Find the two branches of `UserConfig.isPremium()` (previously `a6c.h(account).p()`): `2 / 2 << 20` and `8 / 16 << 20`. That identifies `updateDownloadByteBudget`.
 3. Typical fields: `useDownloadByteBudget` (boolean), `downloadConnectionsCount` (byte), `currentMaxDownloadRequests` (int), `currentDownloadChunkSize` (int), `downloadChunkSizeBig` (int), `maxDownloadRequests/Big` (byte).
-4. Update the class-name candidate list and field/method names in `app/src/main/java/dev/jgckm/telegramboost/TelegramHook.kt`, confirm the signatures with `rea inspect-android-method`, then rebuild. The runtime check is layout-based; an unknown layout stays passive.
+4. Update the class-name candidate list and field/method names in `app/src/main/java/com/jgckm/telegramboost/TelegramHook.kt`, confirm the signatures with `rea inspect-android-method`, then rebuild. The runtime check is layout-based; an unknown layout stays passive.
 5. If `ConnectionsManager.init` still has `userPremium` at the same position, keep forcing the native scheduler to use the Premium budget. If the signature changes, `findMethodExactIfExists` returns null and the hook degrades automatically (no hook installed).
 
 ## Known Boundaries

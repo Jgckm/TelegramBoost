@@ -1,4 +1,4 @@
-package dev.jgckm.telegramboost
+package com.jgckm.telegramboost
 
 import de.robv.android.xposed.XC_MethodHook
 import de.robv.android.xposed.XposedBridge

@@ -1,9 +1,9 @@
-package dev.jgckm.telegramboost
+package com.jgckm.telegramboost
 
 import android.content.Context
 
 object BoostPrefs {
-    const val MODULE_PACKAGE = "dev.jgckm.telegramboost"
+    const val MODULE_PACKAGE = "com.jgckm.telegramboost"
     const val PREFS_NAME = "boost_settings"
     const val KEY_TIER = "tier"
 

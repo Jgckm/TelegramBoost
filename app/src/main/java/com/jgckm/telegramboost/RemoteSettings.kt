@@ -1,4 +1,4 @@
-package dev.jgckm.telegramboost
+package com.jgckm.telegramboost
 
 import android.os.SystemClock
 import de.robv.android.xposed.XSharedPreferences

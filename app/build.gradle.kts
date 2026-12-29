@@ -12,7 +12,7 @@ if (keystorePropertiesFile.exists()) {
 }
 
 android {
-    namespace = "dev.jgckm.telegramboost"
+    namespace = "com.jgckm.telegramboost"
     compileSdk {
         version = release(37) {
             minorApiLevel = 0
@@ -20,11 +20,11 @@ android {
     }
 
     defaultConfig {
-        applicationId = "dev.jgckm.telegramboost"
+        applicationId = "com.jgckm.telegramboost"
         minSdk = 26
         targetSdk = 36
-        versionCode = 5
-        versionName = "1.2.2"
+        versionCode = 6
+        versionName = "1.3.0"
         vectorDrawables.useSupportLibrary = true
     }
 

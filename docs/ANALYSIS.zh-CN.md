@@ -166,7 +166,7 @@ else if (tLObject instanceof TLRPC.TL_upload_getFile)
 1. 先用 `rea search-android-classes` / `grep TL_upload_getFile` 找 `upload.getFile` 请求构造点，定位新的 `FileLoadOperation` 等价类。
 2. 找 `UserConfig.isPremium()`（原 `a6c.h(account).p()`）的两个分支：`2 / 2 << 20` 与 `8 / 16 << 20`，即可定位 `updateDownloadByteBudget`。
 3. 对应字段通常为：`useDownloadByteBudget`（boolean）、`downloadConnectionsCount`（byte）、`currentMaxDownloadRequests`（int）、`currentDownloadChunkSize`（int）、`downloadChunkSizeBig`（int）、`maxDownloadRequests/Big`（byte）。
-4. 改 `app/src/main/java/dev/jgckm/telegramboost/TelegramHook.kt` 的候选类列表与字段/方法名后，用 `rea inspect-android-method` 确认签名，再重新构建。运行时校验基于布局；未知布局会保持被动。
+4. 改 `app/src/main/java/com/jgckm/telegramboost/TelegramHook.kt` 的候选类列表与字段/方法名后，用 `rea inspect-android-method` 确认签名，再重新构建。运行时校验基于布局；未知布局会保持被动。
 5. `ConnectionsManager.init` 的 `userPremium` 仍在原位时，可继续强制原生调度器使用 Premium 预算；若签名变化，用 `findMethodExactIfExists` 校验失败即自动降级（不装 Hook）。
 
 ## 已知边界

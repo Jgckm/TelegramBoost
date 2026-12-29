@@ -1,4 +1,4 @@
-package dev.jgckm.telegramboost
+package com.jgckm.telegramboost
 
 import android.graphics.Color
 import android.os.Bundle
@@ -6,7 +6,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import dev.jgckm.telegramboost.ui.BoostApp
+import com.jgckm.telegramboost.ui.BoostApp
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {

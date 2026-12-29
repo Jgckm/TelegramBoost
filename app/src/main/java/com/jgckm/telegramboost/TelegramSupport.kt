@@ -1,4 +1,4 @@
-package dev.jgckm.telegramboost
+package com.jgckm.telegramboost
 
 import android.content.pm.PackageInfo
 import android.os.Build

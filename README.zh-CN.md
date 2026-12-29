@@ -119,7 +119,7 @@ TelegramBoost 基于对 `Telegram - v13.4.6.apk`（Play 构建，SHA-256 `7c2e31
 
 </details>
 
-**设置传输：** 模块挡位在 Telegram 进程内通过 `XSharedPreferences("dev.jgckm.telegramboost", "boost_settings")` 读取。早期版本使用的导出 `ContentProvider` 已移除：Android 11+ 包可见性会阻止 Telegram 解析该 Provider。
+**设置传输：** 模块挡位在 Telegram 进程内通过 `XSharedPreferences("com.jgckm.telegramboost", "boost_settings")` 读取。早期版本使用的导出 `ContentProvider` 已移除：Android 11+ 包可见性会阻止 Telegram 解析该 Provider。
 
 ## 检查更新
 
@@ -189,6 +189,9 @@ Release 工作流会在 runner 上写入临时 `keystore.properties`，构建 `a
 > [!IMPORTANT]
 > v1.2.1 从 Android Debug 密钥切换为 release 密钥。Android 不允许跨签名密钥覆盖安装，因此安装 v1.2.1 前请先卸载之前用 debug 密钥签名的 TelegramBoost（挡位设置会恢复默认）。当前签名证书 SHA-256：`beb5b56177724da23775b2272efcd174fdd9901a25d9fa6207099e1b88358f52`。
 
+> [!IMPORTANT]
+> **包名变更（v1.3.0）：** 应用 ID 从 `dev.jgckm.telegramboost` 改为 `com.jgckm.telegramboost`。Android 会将其视为新应用：请先卸载旧版 TelegramBoost，安装新 APK，并在 LSPosed 中重新为 Telegram 启用模块。挡位设置会恢复默认。
+
 ## 验证
 
 | 检查项 | 结果 |
@@ -210,7 +213,7 @@ python3 tools/verify_targets.py [path/to/Telegram.apk] [--module module.apk]
 
 - REA 确认 Play 的 `j74.q()`/`j74.r()` 与官网的 `l74.q()`/`l74.r()` 均为 `()V`；`ConnectionsManager.init` 为 `(III` + 9 个 `String` + `IJZZ)V`；DEX 字段类型为 `f:Z, g:B, k0:I, j0:I, j:Z, r0:Z, e:Z, y:Z, n:I, o:B, p:B, q:I, J:I`；`tools/verify_targets.py` 对两个构建均通过。
 - 签名：`apksigner verify` 通过 v2/v3 方案；签名者为 release 证书（`CN=TelegramBoost, OU=Open Source, O=TelegramBoost, C=CN`，SHA-256 `beb5b561...`），不是 Android Debug 证书。
-- 模拟器：APK 安装成功、`MainActivity` 启动、英文 Miuix 界面正常渲染；执行 `adb shell cmd locale set-app-locales dev.jgckm.telegramboost --user 0 --locales zh-CN` 后全部文案切换为简体中文；检查更新可读取 `update.json` 并显示预期状态；选择 Tier 3 写入 `shared_prefs/boost_settings.xml` 的 `<int name="tier" value="2" />`；安装/卸载临时假 Telegram 包并返回前台时状态卡在 `ON_RESUME` 正确刷新。
+- 模拟器：APK 安装成功、`MainActivity` 启动、英文 Miuix 界面正常渲染；执行 `adb shell cmd locale set-app-locales com.jgckm.telegramboost --user 0 --locales zh-CN` 后全部文案切换为简体中文；检查更新可读取 `update.json` 并显示预期状态；选择 Tier 3 写入 `shared_prefs/boost_settings.xml` 的 `<int name="tier" value="2" />`；安装/卸载临时假 Telegram 包并返回前台时状态卡在 `ON_RESUME` 正确刷新。
 - 提供的 Telegram APK 是缺少 ABI/density split 的 base split，安装报 `INSTALL_FAILED_MISSING_SPLIT`，因此未能在模拟器上完成 LSPosed 进程内运行验证。
 - 真机验证：已在安装 Telegram 13.4.6 Play 构建（74211）与 LSPosed 的真实设备上确认可正常使用（维护者反馈）；未记录量化测速数据与完整 logcat。
 - 仍未直接验证：服务端 / 账号限速与真实网络环境的影响。
@@ -230,8 +233,8 @@ python3 tools/verify_targets.py [path/to/Telegram.apk] [--module module.apk]
 
 ## 版本控制
 
-- 默认分支：`main`；当前发布标签：`v1.2.2`。
-- 版本号规则：每次发布递增 `versionCode`（v1.0.0 为 1，v1.1.0 为 2，v1.2.0 为 3，v1.2.1 为 4，v1.2.2 为 5），`versionName` 采用语义化版本。
+- 默认分支：`main`；当前发布标签：`v1.3.0`。
+- 版本号规则：每次发布递增 `versionCode`（v1.0.0 为 1，v1.1.0 为 2，v1.2.0 为 3，v1.2.1 为 4，v1.2.2 为 5，v1.3.0 为 6），`versionName` 采用语义化版本。
 - 跟踪：源码、Gradle wrapper、`app/libs/api-82.jar`、文档、校验脚本、`update.json`、`keystore.properties.example`。
 - 忽略：`build/`、`app/build/`、`dist/`、`.gradle/`、`.kotlin/`、`local.properties`、`.rea/`、`keystore.properties`、`*.jks`、`*.keystore`、`*.p12` 和用户提供的 `Telegram - v13.4.6.apk` 样本。
 - Release APK 通过 GitHub Releases 分发，不再提交到仓库；`dist/` 已加入 `.gitignore`。
@@ -250,7 +253,7 @@ python3 tools/verify_targets.py [path/to/Telegram.apk] [--module module.apk]
 │   └── src/main/
 │       ├── AndroidManifest.xml
 │       ├── assets/xposed_init
-│       ├── java/dev/jgckm/telegramboost/
+│       ├── java/com/jgckm/telegramboost/
 │       │   ├── MainActivity.kt         # Miuix Compose 入口
 │       │   ├── ui/BoostApp.kt          # 三挡设置界面（i18n 字符串资源）
 │       │   ├── BoostTiers.kt           # 挡位定义（字符串资源 ID）

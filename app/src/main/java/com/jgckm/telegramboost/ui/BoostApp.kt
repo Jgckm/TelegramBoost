@@ -1,4 +1,4 @@
-package dev.jgckm.telegramboost.ui
+package com.jgckm.telegramboost.ui
 
 import android.content.Context
 import android.content.Intent
@@ -31,14 +31,14 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
-import dev.jgckm.telegramboost.BoostPrefs
-import dev.jgckm.telegramboost.BoostTier
-import dev.jgckm.telegramboost.BoostTiers
-import dev.jgckm.telegramboost.R
-import dev.jgckm.telegramboost.TelegramSupport
-import dev.jgckm.telegramboost.UpdateChecker
-import dev.jgckm.telegramboost.UpdateInfo
-import dev.jgckm.telegramboost.UpdateResult
+import com.jgckm.telegramboost.BoostPrefs
+import com.jgckm.telegramboost.BoostTier
+import com.jgckm.telegramboost.BoostTiers
+import com.jgckm.telegramboost.R
+import com.jgckm.telegramboost.TelegramSupport
+import com.jgckm.telegramboost.UpdateChecker
+import com.jgckm.telegramboost.UpdateInfo
+import com.jgckm.telegramboost.UpdateResult
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext

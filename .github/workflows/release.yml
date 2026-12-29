@@ -154,6 +154,10 @@ jobs:
               echo "> **Signing change:** v1.2.1 switches from the Android Debug key to a release key. Uninstall any previous debug-signed build before installing."
               echo
             fi
+            if [ "${TAG}" = "v1.3.0" ]; then
+              echo "> **Package renamed:** the application ID changed from \`dev.jgckm.telegramboost\` to \`com.jgckm.telegramboost\`. Uninstall the old TelegramBoost, install this APK, and re-enable the module in LSPosed."
+              echo
+            fi
             echo "### APK"
             echo "- \`${APK}\`"
             echo "- SHA-256: \`$(awk '{print $1}' "${SHA}")\`"

@@ -119,7 +119,7 @@ The obfuscated class appears as `defpackage.j74` in JADX, but its actual DEX nam
 
 </details>
 
-**Settings transport:** the tier is read inside the Telegram process with `XSharedPreferences("dev.jgckm.telegramboost", "boost_settings")`. The early-build `ContentProvider` was removed after Android 11+ package visibility was found to block provider resolution from Telegram.
+**Settings transport:** the tier is read inside the Telegram process with `XSharedPreferences("com.jgckm.telegramboost", "boost_settings")`. The early-build `ContentProvider` was removed after Android 11+ package visibility was found to block provider resolution from Telegram.
 
 ## Update Checking
 
@@ -189,6 +189,9 @@ The Release workflow writes a temporary `keystore.properties` on the runner, bui
 > [!IMPORTANT]
 > v1.2.1 switches from the Android Debug key to a release key. Android refuses to update an app across signing keys, so uninstall any previous debug-signed TelegramBoost before installing v1.2.1 (the tier preference resets to default). Current signer certificate SHA-256: `beb5b56177724da23775b2272efcd174fdd9901a25d9fa6207099e1b88358f52`.
 
+> [!IMPORTANT]
+> **Package rename (v1.3.0):** the application ID changed from `dev.jgckm.telegramboost` to `com.jgckm.telegramboost`. Android treats it as a new app: uninstall the old TelegramBoost, install the new APK, and re-enable the module for Telegram in LSPosed. The tier preference resets to default.
+
 ## Verification
 
 | Check | Result |
@@ -210,7 +213,7 @@ Without arguments the script uses `./Telegram - v13.4.6.apk` and `app/build/outp
 
 - REA confirms `j74.q()`/`j74.r()` (Play) and `l74.q()`/`l74.r()` (website) are `()V`; `ConnectionsManager.init` is `(III` + 9 `String` + `IJZZ)V`; DEX field types are `f:Z, g:B, k0:I, j0:I, j:Z, r0:Z, e:Z, y:Z, n:I, o:B, p:B, q:I, J:I`. `tools/verify_targets.py` passes for both builds.
 - Signing: `apksigner verify` passes with v2/v3 schemes; the signer is a release certificate (`CN=TelegramBoost, OU=Open Source, O=TelegramBoost, C=CN`, SHA-256 `beb5b561...`), not the Android Debug certificate.
-- Emulator: APK installs, `MainActivity` launches, and the English Miuix UI renders. `adb shell cmd locale set-app-locales dev.jgckm.telegramboost --user 0 --locales zh-CN` switches every string to Simplified Chinese. The update check fetches `update.json` and reports the expected status. Selecting Tier 3 writes `<int name="tier" value="2" />` to `shared_prefs/boost_settings.xml`. Installing/removing a fake Telegram package and returning to the app refreshes the status card on resume.
+- Emulator: APK installs, `MainActivity` launches, and the English Miuix UI renders. `adb shell cmd locale set-app-locales com.jgckm.telegramboost --user 0 --locales zh-CN` switches every string to Simplified Chinese. The update check fetches `update.json` and reports the expected status. Selecting Tier 3 writes `<int name="tier" value="2" />` to `shared_prefs/boost_settings.xml`. Installing/removing a fake Telegram package and returning to the app refreshes the status card on resume.
 - The provided Telegram APK is a base split without ABI/density splits; installing it fails with `INSTALL_FAILED_MISSING_SPLIT`, so LSPosed in-process runtime verification could not be performed in the emulator.
 - Real-device verification: confirmed working on a physical device with the Telegram 13.4.6 Play build (74211) and LSPosed (maintainer report). Quantitative speed benchmarks and saved logcat were not recorded.
 - Still outside direct verification: server-side/account throttling and real network effects.
@@ -230,8 +233,8 @@ Without arguments the script uses `./Telegram - v13.4.6.apk` and `app/build/outp
 
 ## Version Control
 
-- Default branch: `main`; current release tag: `v1.2.2`.
-- Versioning: `versionCode` increases monotonically on every release (`1` for v1.0.0, `2` for v1.1.0, `3` for v1.2.0, `4` for v1.2.1, `5` for v1.2.2); `versionName` follows Semantic Versioning.
+- Default branch: `main`; current release tag: `v1.3.0`.
+- Versioning: `versionCode` increases monotonically on every release (`1` for v1.0.0, `2` for v1.1.0, `3` for v1.2.0, `4` for v1.2.1, `5` for v1.2.2, `6` for v1.3.0); `versionName` follows Semantic Versioning.
 - Tracked: source, Gradle wrapper, `app/libs/api-82.jar`, documentation, verification script, `update.json`, `keystore.properties.example`.
 - Ignored: `build/`, `app/build/`, `dist/`, `.gradle/`, `.kotlin/`, `local.properties`, `.rea/`, `keystore.properties`, `*.jks`, `*.keystore`, `*.p12`, and the user-supplied `Telegram - v13.4.6.apk` sample.
 - Release APKs are attached to GitHub Releases instead of being committed; `dist/` is gitignored.
@@ -250,7 +253,7 @@ Without arguments the script uses `./Telegram - v13.4.6.apk` and `app/build/outp
 │   └── src/main/
 │       ├── AndroidManifest.xml
 │       ├── assets/xposed_init
-│       ├── java/dev/jgckm/telegramboost/
+│       ├── java/com/jgckm/telegramboost/
 │       │   ├── MainActivity.kt         # Miuix Compose entry
 │       │   ├── ui/BoostApp.kt          # Three-tier settings UI (i18n resources)
 │       │   ├── BoostTiers.kt           # Tier definitions (string resource IDs)

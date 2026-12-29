@@ -26,7 +26,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 TARGET_APK = ROOT / "Telegram - v13.4.6.apk"
 MODULE_APK = ROOT / "app/build/outputs/apk/release/app-release.apk"
-MODULE_PACKAGE = "dev.jgckm.telegramboost"
+MODULE_PACKAGE = "com.jgckm.telegramboost"
 
 PROFILES = {
     "play": {

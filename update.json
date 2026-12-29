@@ -1,7 +1,7 @@
 {
-  "versionName": "1.2.2",
-  "versionCode": 5,
-  "apkUrl": "https://github.com/Jgckm/TelegramBoost/releases/download/v1.2.2/TelegramBoost-v1.2.2.apk",
-  "releaseNotes": "Reads update metadata from the latest GitHub Release asset. Release workflow builds, signs, and publishes the APK and update.json automatically.",
+  "versionName": "1.3.0",
+  "versionCode": 6,
+  "apkUrl": "https://github.com/Jgckm/TelegramBoost/releases/download/v1.3.0/TelegramBoost-v1.3.0.apk",
+  "releaseNotes": "Package renamed to com.jgckm.telegramboost. Uninstall the old dev.jgckm.telegramboost app, install this APK, and re-enable the module in LSPosed. Update metadata is read from the latest Release asset.",
   "publishedAt": "2026-12-29"
 }
