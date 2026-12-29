@@ -69,8 +69,8 @@ private fun BoostScreen() {
         containerColor = MiuixTheme.colorScheme.background,
         topBar = {
             TopAppBar(
-                title = "下载加速",
-                subtitle = "Telegram 客户端限速解除",
+                title = "TelegramBoost",
+                subtitle = "Telegram client download acceleration",
             )
         },
     ) { padding ->
@@ -83,7 +83,7 @@ private fun BoostScreen() {
         ) {
             StatusCard(status)
 
-            SmallTitle("限速挡位")
+            SmallTitle("Speed tier")
             Card(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -92,7 +92,7 @@ private fun BoostScreen() {
             ) {
                 BoostTiers.all.forEach { spec ->
                     RadioButtonPreference(
-                        title = "第 ${spec.id + 1} 挡 · ${spec.title}",
+                        title = "Tier ${spec.id + 1} · ${spec.title}",
                         summary = spec.summary,
                         selected = tier == spec.id,
                         onClick = {
@@ -103,19 +103,22 @@ private fun BoostScreen() {
                 }
             }
 
-            SmallTitle("当前参数")
+            SmallTitle("Current settings")
             ParameterCard(selected)
 
             Text(
-                text = "切换后对新的下载任务立即生效；正在进行的下载可能暂停后继续才会采用新参数。" +
-                    "小文件自动套用会员级 16 MiB 字节预算，大文件按所选挡位使用计数调度。",
+                text = "Changes apply to new download tasks immediately; active downloads may need " +
+                    "to be paused and resumed to pick up the new parameters. Small known-size " +
+                    "files use the Premium 16 MiB byte budget, while large files use count-based " +
+                    "scheduling for the selected tier.",
                 modifier = Modifier.padding(horizontal = 28.dp, vertical = 12.dp),
                 style = MiuixTheme.textStyles.footnote1,
                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
             )
             Text(
-                text = "本模块只解除 Telegram 客户端自身的并发与预算限制，不改变服务端对账号的限速策略。" +
-                    "使用前请在 LSPosed 中启用模块，并把作用域勾选为 Telegram。",
+                text = "This module only removes Telegram's client-side concurrency and budget " +
+                    "limits; it does not change server-side account throttling. Enable the module " +
+                    "in LSPosed and scope it to Telegram before use.",
                 modifier = Modifier.padding(horizontal = 28.dp),
                 style = MiuixTheme.textStyles.footnote1,
                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
@@ -134,7 +137,7 @@ private fun StatusCard(status: TelegramStatus) {
     ) {
         Text(
             text = if (status.versionName == null) {
-                "未检测到 Telegram"
+                "Telegram not found"
             } else {
                 "Telegram v${status.versionName} (${status.versionCode})"
             },
@@ -144,12 +147,12 @@ private fun StatusCard(status: TelegramStatus) {
         Text(
             text = when {
                 status.versionName == null ->
-                    "请先安装 Telegram Android v${TelegramSupport.VERSION_NAME} " +
-                        "(${TelegramSupport.VERSION_CODE})"
-                status.supported -> "版本匹配 · 模块可生效"
+                    "Install Telegram Android v${TelegramSupport.VERSION_NAME} " +
+                        "(${TelegramSupport.VERSION_CODE}) first"
+                status.supported -> "Version matched · module active"
                 else ->
-                    "仅支持 v${TelegramSupport.VERSION_NAME} " +
-                        "(${TelegramSupport.VERSION_CODE})，当前版本不会启用 Hook"
+                    "Supports v${TelegramSupport.VERSION_NAME} " +
+                        "(${TelegramSupport.VERSION_CODE}) only; hooks are disabled on this version"
             },
             style = MiuixTheme.textStyles.body2,
             color = if (status.supported) {
@@ -169,12 +172,12 @@ private fun ParameterCard(spec: BoostTier) {
             .padding(horizontal = 12.dp),
         insideMargin = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
     ) {
-        ParameterRow("分片大小", "${spec.chunkKb} KB")
-        ParameterRow("并发请求上限", spec.maxRequests.toString())
-        ParameterRow("下载连接池", "8")
-        ParameterRow("大文件并发窗口", "${spec.windowMiB} MiB")
-        ParameterRow("小文件字节预算", "16 MiB（会员级）")
-        ParameterRow("大文件调度", "计数调度")
+        ParameterRow("Chunk size", "${spec.chunkKb} KB")
+        ParameterRow("Max concurrent requests", spec.maxRequests.toString())
+        ParameterRow("Download connection pool", "8")
+        ParameterRow("Large-file window", "${spec.windowMiB} MiB")
+        ParameterRow("Small-file byte budget", "16 MiB (Premium)")
+        ParameterRow("Large-file scheduler", "Count-based")
     }
 }
 

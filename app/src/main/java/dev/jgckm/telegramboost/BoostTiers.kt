@@ -17,22 +17,22 @@ object BoostTiers {
     val all: List<BoostTier> = listOf(
         BoostTier(
             id = 0,
-            title = "均衡",
-            summary = "会员级 · 8 连接 · 16 MiB 并发窗口",
+            title = "Balanced",
+            summary = "Premium-equivalent · 8 connections · 16 MiB window",
             chunkBytes = 512 * 1024,
             maxRequests = 32,
         ),
         BoostTier(
             id = 1,
-            title = "高速",
-            summary = "64 请求 · 8 连接 · 32 MiB 并发窗口",
+            title = "Fast",
+            summary = "64 requests · 8 connections · 32 MiB window",
             chunkBytes = 512 * 1024,
             maxRequests = 64,
         ),
         BoostTier(
             id = 2,
-            title = "极速",
-            summary = "1 MB 分片 · 8 连接 · 64 MiB 并发窗口",
+            title = "Extreme",
+            summary = "1 MB chunks · 8 connections · 64 MiB window",
             chunkBytes = 1024 * 1024,
             maxRequests = 64,
         ),

@@ -28,7 +28,7 @@
             android:value="true" />
         <meta-data
             android:name="xposeddescription"
-            android:value="解除 Telegram 客户端下载限速，三挡可调，Miuix 界面。" />
+            android:value="Client-side download accelerator for Telegram with three adjustable tiers and a Miuix UI." />
         <meta-data
             android:name="xposedminversion"
             android:value="93" />
