@@ -35,9 +35,9 @@
 
 - **三挡速度** — Tier 1 · Balanced、Tier 2 · Fast、Tier 3 · Extreme，运行时切换，界面实时预览当前参数。
 - **解除客户端限速** — 把免费下载路径从 2 连接 / 2 MiB 提升到 8 连接，并按挡位提供 16–64 MiB 并发窗口。
-- **Miuix 设置界面** — Compose Multiplatform 实现的 HyperOS 风格界面。
+- **Miuix 设置界面** — Compose Multiplatform 实现的 HyperOS 风格界面，包含 Telegram 状态标签、2×2 参数指标、更新控制和关于区链接。
 - **界面国际化（i18n）** — 通过 Android 字符串资源与 `android:localeConfig` 支持英文（默认）和简体中文，跟随系统或应用级语言设置。
-- **应用内检查更新** — 通过 HTTPS 读取项目的 `update.json`，比较 `versionCode`，有新版本时提供 APK 下载入口。
+- **应用内检查更新** — 通过 HTTPS 读取 Release 的 `update.json`，比较 `versionCode`，有新版本时提供 APK 下载入口；自动检查开关会在启动和回到前台时检查，最多每 6 小时一次，已发现的新版本在重启后仍会保留显示。
 - **LSPosed `XSharedPreferences` 传输** — 无导出 `ContentProvider`、不依赖世界可读文件，也不受 Android 11+ 跨应用包可见性限制。
 - **运行时布局守卫** — 校验混淆后的 `FileLoadOperation` 字段/方法，支持 Play（`j74`）与官网（`l74`）两个 13.4.6 构建；不再硬锁 `versionName`/`versionCode`，未匹配到已知布局时保持被动。
 - **可回滚** — 不写入 Telegram 数据目录；关闭模块作用域或卸载模块即可恢复。
@@ -131,7 +131,7 @@ https://github.com/Jgckm/TelegramBoost/releases/latest/download/update.json
 
 它会与已安装应用的 `versionCode` 比较；发现新版本时显示更新说明并可打开 `apkUrl`。发布时递增版本号、提交并推送 `v*` 标签；Release 工作流会在 CI 中构建并签名 APK、校验签名、从构建出的 APK 生成 `update.json`，然后发布附带 APK、`.sha256` 与 `update.json` 的 GitHub Release。
 
-仓库根目录的 [update.json](update.json) 作为 1.2.1 及更早版本的兼容清单保留；1.2.2 及以后版本读取 Release 资产，因此后续发版不再需要修改仓库文件。
+仓库根目录的 [update.json](update.json) 作为 1.2.1 及更早版本的 v1.3.0 包名迁移桥接清单保留；1.2.2 及以后版本读取 Release 资产，因此后续发版不再需要修改仓库文件。
 
 ## CI
 
@@ -233,8 +233,8 @@ python3 tools/verify_targets.py [path/to/Telegram.apk] [--module module.apk]
 
 ## 版本控制
 
-- 默认分支：`main`；当前发布标签：`v1.3.0`。
-- 版本号规则：每次发布递增 `versionCode`（v1.0.0 为 1，v1.1.0 为 2，v1.2.0 为 3，v1.2.1 为 4，v1.2.2 为 5，v1.3.0 为 6），`versionName` 采用语义化版本。
+- 默认分支：`main`；当前发布标签：`v1.4.0`。
+- 版本号规则：每次发布递增 `versionCode`（v1.0.0 为 1，v1.1.0 为 2，v1.2.0 为 3，v1.2.1 为 4，v1.2.2 为 5，v1.3.0 为 6，v1.4.0 为 7），`versionName` 采用语义化版本。
 - 跟踪：源码、Gradle wrapper、`app/libs/api-82.jar`、文档、校验脚本、`update.json`、`keystore.properties.example`。
 - 忽略：`build/`、`app/build/`、`dist/`、`.gradle/`、`.kotlin/`、`local.properties`、`.rea/`、`keystore.properties`、`*.jks`、`*.keystore`、`*.p12` 和用户提供的 `Telegram - v13.4.6.apk` 样本。
 - Release APK 通过 GitHub Releases 分发，不再提交到仓库；`dist/` 已加入 `.gitignore`。

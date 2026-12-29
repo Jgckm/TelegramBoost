@@ -35,9 +35,9 @@
 
 - **Three speed tiers** — Balanced, Fast, and Extreme, selectable at runtime with a live parameter preview.
 - **Client-side limit removal** — raises the free download path from 2 connections / 2 MiB to 8 connections with 16–64 MiB windows.
-- **Miuix settings UI** — HyperOS-style interface built with Compose Multiplatform.
+- **Miuix settings UI** — HyperOS-style interface built with Compose Multiplatform, with a Telegram status badge, 2×2 parameter metrics, update controls, and About links.
 - **Localized UI** — English (default) and Simplified Chinese via Android string resources and `android:localeConfig`; follows the system or per-app language.
-- **In-app update check** — checks the project's `update.json` over HTTPS, compares `versionCode`, and offers the new APK download.
+- **In-app update check** — checks the release `update.json` over HTTPS, compares `versionCode`, and offers the new APK download; the auto-check toggle runs on launch/resume at most once every 6 hours, and a discovered update stays visible across restarts.
 - **LSPosed `XSharedPreferences` transport** — no exported `ContentProvider`, no world-readable files, and no Android 11+ package-visibility dependency.
 - **Runtime layout guard** — validates the obfuscated `FileLoadOperation` fields/methods and supports both Play (`j74`) and website (`l74`) 13.4.6 builds. There is no hard `versionName`/`versionCode` lock; if no known layout matches, hooks stay inactive.
 - **Reversible** — does not write to Telegram's data directory; disable the scope or uninstall the module to roll back.
@@ -131,7 +131,7 @@ https://github.com/Jgckm/TelegramBoost/releases/latest/download/update.json
 
 It compares `versionCode` with the installed app and, when a newer version exists, shows the release notes and opens `apkUrl`. Release builds are prepared by bumping the app version, committing, and pushing a `v*` tag. The Release workflow builds and signs the APK in CI, verifies the signature, generates `update.json` from the built APK, and publishes a GitHub Release with the APK, `.sha256`, and `update.json` attached.
 
-The repository-root [update.json](update.json) is kept as a legacy manifest for app versions 1.2.1 and older; versions 1.2.2 and newer read the Release asset, so future releases do not require editing the repository file.
+The repository-root [update.json](update.json) is kept as the v1.3.0 package-rename bridge for app versions 1.2.1 and older; versions 1.2.2 and newer read the Release asset, so future releases do not require editing the repository file.
 
 ## CI
 
@@ -233,8 +233,8 @@ Without arguments the script uses `./Telegram - v13.4.6.apk` and `app/build/outp
 
 ## Version Control
 
-- Default branch: `main`; current release tag: `v1.3.0`.
-- Versioning: `versionCode` increases monotonically on every release (`1` for v1.0.0, `2` for v1.1.0, `3` for v1.2.0, `4` for v1.2.1, `5` for v1.2.2, `6` for v1.3.0); `versionName` follows Semantic Versioning.
+- Default branch: `main`; current release tag: `v1.4.0`.
+- Versioning: `versionCode` increases monotonically on every release (`1` for v1.0.0, `2` for v1.1.0, `3` for v1.2.0, `4` for v1.2.1, `5` for v1.2.2, `6` for v1.3.0, `7` for v1.4.0); `versionName` follows Semantic Versioning.
 - Tracked: source, Gradle wrapper, `app/libs/api-82.jar`, documentation, verification script, `update.json`, `keystore.properties.example`.
 - Ignored: `build/`, `app/build/`, `dist/`, `.gradle/`, `.kotlin/`, `local.properties`, `.rea/`, `keystore.properties`, `*.jks`, `*.keystore`, `*.p12`, and the user-supplied `Telegram - v13.4.6.apk` sample.
 - Release APKs are attached to GitHub Releases instead of being committed; `dist/` is gitignored.

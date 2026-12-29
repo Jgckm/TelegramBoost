@@ -85,4 +85,48 @@ object UpdateChecker {
             UpdateResult.Failed(t.message ?: t.javaClass.simpleName)
         }
     }
+
+    fun loadPersistedUpdate(context: Context, currentVersionCode: Long): UpdateInfo? {
+        val raw = BoostPrefs.getLastAvailableUpdate(context) ?: return null
+        return try {
+            val json = JSONObject(raw)
+            val info = UpdateInfo(
+                versionName = json.optString("versionName"),
+                versionCode = json.optLong("versionCode", 0L),
+                apkUrl = json.optString("apkUrl"),
+                releaseNotes = json.optString("releaseNotes"),
+            )
+            if (
+                info.versionName.isBlank() ||
+                info.versionCode <= currentVersionCode ||
+                !info.apkUrl.startsWith("https://")
+            ) {
+                clearPersistedUpdate(context)
+                null
+            } else {
+                info
+            }
+        } catch (_: Throwable) {
+            clearPersistedUpdate(context)
+            null
+        }
+    }
+
+    fun persistUpdate(context: Context, info: UpdateInfo?) {
+        if (info == null) {
+            clearPersistedUpdate(context)
+            return
+        }
+        val json = JSONObject()
+            .put("versionName", info.versionName)
+            .put("versionCode", info.versionCode)
+            .put("apkUrl", info.apkUrl)
+            .put("releaseNotes", info.releaseNotes)
+            .toString()
+        BoostPrefs.setLastAvailableUpdate(context, json)
+    }
+
+    private fun clearPersistedUpdate(context: Context) {
+        BoostPrefs.setLastAvailableUpdate(context, null)
+    }
 }
